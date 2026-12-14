@@ -1,0 +1,47 @@
+@props ([
+    'id',
+    'name' => null,
+    'label',
+    'type' => 'text',
+    'hint' => null,
+    'error' => null,
+    'required' => false,
+])
+
+@php
+    $inputName = $name ?? $id;
+    $hintId = $hint ? "{$id}-hint" : null;
+    $errorId = "{$id}-error";
+    $describedBy = collect([$hintId, $error ? $errorId : null])->filter()->implode(' ');
+@endphp
+
+<div class="flex flex-col gap-1.5">
+    <label for="{{ $id }}" class="text-foreground text-sm font-medium">
+        {{ $label }}
+        @if ($required)
+            <span class="text-danger" aria-hidden="true">*</span>
+        @endif
+    </label>
+
+    <input
+        id="{{ $id }}"
+        name="{{ $inputName }}"
+        type="{{ $type }}"
+        @if ($required) required @endif
+        @if ($error) aria-invalid="true" @endif
+        @if ($describedBy !== '') aria-describedby="{{ $describedBy }}" @endif
+        {{
+            $attributes->merge([
+                'class' => 'min-h-12 w-full rounded-md border border-input bg-surface px-3.5 py-2.5 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring user-invalid:border-danger aria-[invalid=true]:border-danger disabled:bg-muted disabled:opacity-60',
+            ])
+        }}
+    />
+
+    @if ($hint)
+        <p id="{{ $hintId }}" class="text-muted-foreground text-xs">{{ $hint }}</p>
+    @endif
+
+    @if ($error)
+        <p id="{{ $errorId }}" role="alert" class="text-danger text-xs font-medium">{{ $error }}</p>
+    @endif
+</div>

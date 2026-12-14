@@ -1,0 +1,81 @@
+{
+  "list": {
+    "data": [
+      {
+        "id": 1,
+        "name": "Backend Developer",
+        "slug": "backend-developer",
+        "description": "ออกแบบและพัฒนาระบบหลังบ้าน ฐานข้อมูล และ API สำหรับเว็บและแอปพลิเคชัน",
+        "category": {
+          "id": 1,
+          "name": "เทคโนโลยีสารสนเทศและดิจิทัล",
+          "slug": "it-digital"
+        },
+        "total_approved_postings": 24
+      },
+      {
+        "id": 2,
+        "name": "นักบัญชีการเงิน (Financial Accountant)",
+        "slug": "financial-accountant",
+        "description": "จัดทำบัญชี ปิดงบการเงิน และตรวจสอบความถูกต้องตามมาตรฐานการรายงานทางการเงิน",
+        "category": {
+          "id": 2,
+          "name": "บริหารธุรกิจ การเงิน และการบัญชี",
+          "slug": "business-accounting"
+        },
+        "total_approved_postings": 15
+      }
+    ]
+  },
+  "skillSummary": {
+    "data": {
+      "job_role": {
+        "id": 1,
+        "name": "Backend Developer",
+        "slug": "backend-developer"
+      },
+      "period": "all",
+      "total_postings": 24,
+      "skills": [
+        {
+          "skill_id": 2,
+          "name": "SQL และฐานข้อมูลเชิงสัมพันธ์",
+          "slug": "sql-relational-database",
+          "category_name": "การพัฒนาซอฟต์แวร์และระบบ",
+          "posting_count": 20,
+          "demand_percent": 83.3,
+          "median_level": {
+            "value": 3,
+            "label": "ระดับ 3: ปฏิบัติงานได้ด้วยตนเอง (Intermediate)"
+          },
+          "level_distribution": {
+            "1": 0,
+            "2": 5,
+            "3": 10,
+            "4": 4,
+            "5": 1
+          }
+        },
+        {
+          "skill_id": 1,
+          "name": "การออกแบบและพัฒนา RESTful API",
+          "slug": "rest-api-design",
+          "category_name": "การพัฒนาซอฟต์แวร์และระบบ",
+          "posting_count": 18,
+          "demand_percent": 75.0,
+          "median_level": {
+            "value": 3,
+            "label": "ระดับ 3: ปฏิบัติงานได้ด้วยตนเอง (Intermediate)"
+          },
+          "level_distribution": {
+            "1": 1,
+            "2": 4,
+            "3": 9,
+            "4": 4,
+            "5": 0
+          }
+        }
+      ]
+    }
+  }
+}
