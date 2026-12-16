@@ -2,7 +2,16 @@
     'title' => 'เข้าสู่ระบบ — IT-Job-Path',
     'heading' => 'เข้าสู่ระบบ',
     'subheading' => null,
+    // ความกว้างกล่องเนื้อหา: 'md' (ฟอร์มสั้น เช่น Login) หรือ 'lg' (ฟอร์มยาว เช่น สมัครสมาชิก)
+    'width' => 'md',
 ])
+
+@php
+    $widthClass = match ($width) {
+        'lg' => 'max-w-xl',
+        default => 'max-w-md',
+    };
+@endphp
 
 <!DOCTYPE html>
 <html lang="th">
@@ -21,7 +30,7 @@
 <body
     class="bg-background text-foreground flex min-h-screen flex-col justify-center px-4 py-12 antialiased sm:px-6 lg:px-8"
 >
-    <div class="mx-auto w-full max-w-md">
+    <div class="mx-auto w-full {{ $widthClass }}">
         <a
             href="{{ route('home') }}"
             class="text-foreground mx-auto flex w-fit items-center gap-2.5 text-xl font-bold"

@@ -3,6 +3,8 @@
     'size' => 'md',
     'type' => 'button',
     'href' => null,
+    // Alpine expression ที่บอกสถานะกำลังทำงาน เช่น "submitting" → ปิดปุ่มและแสดง Spinner
+    'loading' => null,
 ])
 
 @php
@@ -28,5 +30,22 @@
 @if ($href)
     <a href="{{ $href }}" {{ $attributes->merge(['class' => $classes]) }}> {{ $slot }} </a>
 @else
-    <button type="{{ $type }}" {{ $attributes->merge(['class' => $classes]) }}>{{ $slot }}</button>
+    <button
+        type="{{ $type }}"
+        @if ($loading)
+            x-bind:disabled="{{ $loading }}"
+            x-bind:aria-busy="{{ $loading }} ? 'true' : null"
+        @endif
+        {{ $attributes->merge(['class' => $classes]) }}
+    >
+        @if ($loading)
+            <span
+                x-show="{{ $loading }}"
+                x-cloak
+                aria-hidden="true"
+                class="size-4 shrink-0 animate-spin rounded-full border-2 border-current border-r-transparent"
+            ></span>
+        @endif
+        {{ $slot }}
+    </button>
 @endif
