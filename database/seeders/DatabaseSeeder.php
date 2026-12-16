@@ -36,6 +36,8 @@ class DatabaseSeeder extends Seeder
         $this->seedCompaniesAndEmployers($admin);
         $this->seedJobRoles($admin);
         $this->seedSkills($admin);
+
+        $this->call(JobPostingSeeder::class);
     }
 
     private function seedCompaniesAndEmployers(User $admin): void

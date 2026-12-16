@@ -16,9 +16,9 @@ class JobPostingSeederTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_job_posting_seeder_is_idempotent_and_populates_monthly_stats(): void
+    public function test_default_database_seeder_is_idempotent_and_populates_postings_and_monthly_stats(): void
     {
-        $this->seed(JobPostingSeeder::class);
+        $this->seed();
 
         $firstPostingCount = JobPosting::query()->count();
         $firstRoleStatCount = JobRoleMonthlyStat::query()->count();
@@ -28,8 +28,8 @@ class JobPostingSeederTest extends TestCase
         $this->assertGreaterThan(0, $firstRoleStatCount);
         $this->assertGreaterThan(0, $firstSkillStatCount);
 
-        // Re-running should not duplicate postings or stats.
-        $this->seed(JobPostingSeeder::class);
+        // Re-running default seeder should not duplicate postings or stats.
+        $this->seed();
 
         $this->assertSame($firstPostingCount, JobPosting::query()->count());
         $this->assertSame($firstRoleStatCount, JobRoleMonthlyStat::query()->count());
