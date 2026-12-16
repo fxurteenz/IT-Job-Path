@@ -1,8 +1,8 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\HealthController;
-use App\Support\ApiResponse;
-use Illuminate\Http\Request;
+use App\Http\Middleware\RequireSpaSession;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -25,21 +25,17 @@ Route::prefix('v1')->group(function (): void {
 
     // Authentication endpoints (สมัครผู้ประกอบการ / เข้าสู่ระบบ / ออกจากระบบ / ข้อมูลผู้ใช้ปัจจุบัน)
     Route::prefix('auth')->name('api.v1.auth.')->group(function (): void {
-        Route::middleware('auth:sanctum')->get('/me', function (Request $request) {
-            $user = $request->user()->loadMissing('company');
+        Route::middleware(['guest', RequireSpaSession::class])->group(function (): void {
+            Route::post('/register/employer', [AuthController::class, 'registerEmployer'])
+                ->middleware('throttle:5,1,register')->name('register.employer');
+            Route::post('/login', [AuthController::class, 'login'])
+                ->middleware('throttle:10,1,login')->name('login');
+        });
 
-            return ApiResponse::success([
-                'id' => $user->id,
-                'name' => $user->name,
-                'email' => $user->email,
-                'role' => $user->role->toArray(),
-                'company' => $user->company ? [
-                    'id' => $user->company->id,
-                    'name' => $user->company->name,
-                    'status' => $user->company->status->toArray(),
-                ] : null,
-            ]);
-        })->name('me');
+        Route::middleware('auth:sanctum')->group(function (): void {
+            Route::post('/logout', [AuthController::class, 'logout'])->middleware(RequireSpaSession::class)->name('logout');
+            Route::get('/me', [AuthController::class, 'me'])->name('me');
+        });
     });
 
     // Employer endpoints (ต้องเข้าสู่ระบบและมีบทบาทเป็น employer)
