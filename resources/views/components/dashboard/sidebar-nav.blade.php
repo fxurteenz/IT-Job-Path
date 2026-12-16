@@ -1,0 +1,56 @@
+@props ([
+    'portal' => 'employer',
+])
+
+@php
+    // route = null → เมนูที่ยังไม่มีหน้า แสดงป้าย "เร็วๆ นี้" และกดไม่ได้
+    // active = pattern ของชื่อ route ที่ถือว่าอยู่ในเมนูนี้ (รองรับ wildcard ของ request()->routeIs())
+    $items = match ($portal) {
+        'admin' => [
+            ['label' => 'ภาพรวมและการอนุมัติ', 'icon' => 'home', 'route' => 'admin.dashboard', 'active' => 'admin.dashboard*'],
+        ],
+        default => [
+            ['label' => 'ภาพรวม', 'icon' => 'home', 'route' => 'employer.dashboard', 'active' => 'employer.dashboard*'],
+            ['label' => 'ประกาศงานของฉัน', 'icon' => 'briefcase', 'route' => null],
+            ['label' => 'สร้างประกาศงาน', 'icon' => 'plus-circle', 'route' => null],
+            ['label' => 'คำขอเพิ่มทักษะ', 'icon' => 'star', 'route' => null],
+            ['label' => 'ข้อมูลบริษัท', 'icon' => 'building', 'route' => null],
+        ],
+    };
+@endphp
+
+<nav aria-label="เมนูแดชบอร์ด" {{ $attributes->merge(['class' => 'px-3 py-4']) }}>
+    <ul class="flex flex-col gap-1 text-sm font-medium">
+        @foreach ($items as $item)
+            <li>
+                @if ($item['route'])
+                    @php
+                        $isActive = request()->routeIs($item['active'] ?? $item['route']);
+                    @endphp
+
+                    <a
+                        href="{{ route($item['route']) }}"
+                        @if ($isActive) aria-current="page" @endif
+                        @class ([
+                            'focus-visible:outline-ring flex min-h-11 items-center gap-3 rounded-md px-3 py-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2',
+                            'bg-secondary text-secondary-foreground' => $isActive,
+                            'text-muted-foreground hover:bg-muted hover:text-foreground' => ! $isActive,
+                        ])
+                    >
+                        <x-ui.icon :name="$item['icon']" />
+                        <span>{{ $item['label'] }}</span>
+                    </a>
+                @else
+                    <span
+                        aria-disabled="true"
+                        class="text-muted-foreground/70 flex min-h-11 cursor-not-allowed items-center gap-3 rounded-md px-3 py-2"
+                    >
+                        <x-ui.icon :name="$item['icon']" />
+                        <span class="flex-1">{{ $item['label'] }}</span>
+                        <x-ui.badge>เร็วๆ นี้</x-ui.badge>
+                    </span>
+                @endif
+            </li>
+        @endforeach
+    </ul>
+</nav>

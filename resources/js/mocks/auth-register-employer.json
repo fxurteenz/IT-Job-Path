@@ -1,0 +1,22 @@
+{
+  "data": {
+    "id": 12,
+    "name": "สมชาย ใจดี",
+    "email": "hr@example-tech.co.th",
+    "role": {
+      "value": "employer",
+      "label": "ผู้ประกอบการ"
+    },
+    "company": {
+      "id": 5,
+      "name": "บริษัท เอ็กแซมเพิล เทค จำกัด",
+      "slug": "example-tech",
+      "status": {
+        "value": "pending",
+        "label": "รอตรวจสอบ"
+      },
+      "rejection_reason": null
+    }
+  },
+  "message": "ลงทะเบียนผู้ประกอบการเรียบร้อยแล้ว กรุณาเข้าสู่ระบบเพื่อติดตามสถานะการตรวจสอบข้อมูลบริษัท"
+}
