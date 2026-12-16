@@ -1,0 +1,38 @@
+info:
+  name: register
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: http://localhost:8000/api/v1/auth/register/employer
+  headers:
+    - name: Accept
+      value: "application/json "
+    - name: Origin
+      value: http://localhost:8000
+    - name: X-Requested-With
+      value: XMLHttpRequest
+    - name: X-XSRF-TOKEN
+      value: "{{xsrf_token}}"
+  body:
+    type: json
+    data: |-
+      {
+        "company_name": "บริษัท เอ็กแซมเพิล เทค จำกัด",
+        "name": "สมชาย ใจดี",
+        "email": "hr@example-tech.co.th",
+        "password": "Password123!",
+        "password_confirmation": "Password123!",
+        "contact_phone": "02-123-4567",
+        "website": "https://example-tech.co.th",
+        "description": "บริษัทพัฒนาซอฟต์แวร์"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
