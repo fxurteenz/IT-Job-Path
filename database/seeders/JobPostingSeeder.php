@@ -23,7 +23,11 @@ class JobPostingSeeder extends Seeder
      */
     public function run(): void
     {
-        $this->call(DatabaseSeeder::class);
+        if (JobRole::query()->doesntExist() || Skill::query()->doesntExist()) {
+            $this->call(DatabaseSeeder::class);
+
+            return;
+        }
 
         mt_srand(20261216);
 
