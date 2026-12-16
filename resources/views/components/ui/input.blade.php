@@ -5,6 +5,8 @@
     'type' => 'text',
     'hint' => null,
     'error' => null,
+    // Alpine expression (assignable) ที่เก็บข้อความ Error ของช่องนี้ เช่น "errors.email"
+    'errorBind' => null,
     'required' => false,
 ])
 
@@ -12,7 +14,9 @@
     $inputName = $name ?? $id;
     $hintId = $hint ? "{$id}-hint" : null;
     $errorId = "{$id}-error";
-    $describedBy = collect([$hintId, $error ? $errorId : null])->filter()->implode(' ');
+    $describedBy = collect([$hintId, $error || $errorBind ? $errorId : null])
+        ->filter()
+        ->implode(' ');
 @endphp
 
 <div class="flex flex-col gap-1.5">
@@ -29,6 +33,10 @@
         type="{{ $type }}"
         @if ($required) required @endif
         @if ($error) aria-invalid="true" @endif
+        @if ($errorBind)
+            x-bind:aria-invalid="{{ $errorBind }} ? 'true' : null"
+            x-on:input="{{ $errorBind }} = ''"
+        @endif
         @if ($describedBy !== '') aria-describedby="{{ $describedBy }}" @endif
         {{
             $attributes->merge([
@@ -41,7 +49,16 @@
         <p id="{{ $hintId }}" class="text-muted-foreground text-xs">{{ $hint }}</p>
     @endif
 
-    @if ($error)
+    @if ($errorBind)
+        <p
+            id="{{ $errorId }}"
+            role="alert"
+            class="text-danger text-xs font-medium"
+            x-show="{{ $errorBind }}"
+            x-text="{{ $errorBind }}"
+            x-cloak
+        ></p>
+    @elseif ($error)
         <p id="{{ $errorId }}" role="alert" class="text-danger text-xs font-medium">{{ $error }}</p>
     @endif
 </div>

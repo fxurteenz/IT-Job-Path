@@ -1,0 +1,22 @@
+{
+  "data": {
+    "id": 12,
+    "name": "สมชาย ใจดี",
+    "email": "hr@example-tech.co.th",
+    "role": {
+      "value": "employer",
+      "label": "ผู้ประกอบการ"
+    },
+    "company": {
+      "id": 5,
+      "name": "บริษัท เอ็กแซมเพิล เทค จำกัด",
+      "slug": "example-tech",
+      "status": {
+        "value": "approved",
+        "label": "อนุมัติแล้ว"
+      },
+      "rejection_reason": null
+    }
+  },
+  "message": "เข้าสู่ระบบเรียบร้อยแล้ว"
+}

@@ -2,6 +2,9 @@ import Alpine from 'alpinejs';
 import { createAuthStore } from './stores/auth.js';
 import { createToastStore } from './stores/toast.js';
 import { systemStatusCard } from './components/systemStatusCard.js';
+import { loginForm } from './components/loginForm.js';
+import { registerEmployerForm } from './components/registerEmployerForm.js';
+import { consumeFlash } from './utils/flash.js';
 
 /**
  * Fallback สำหรับเบราว์เซอร์ที่ยังไม่รองรับ <dialog closedby="any"> โดยตรง (เช่น Safari รุ่นเก่า)
@@ -43,5 +46,13 @@ Alpine.store('auth', createAuthStore());
 Alpine.store('toast', createToastStore());
 
 Alpine.data('systemStatusCard', systemStatusCard);
+Alpine.data('loginForm', loginForm);
+Alpine.data('registerEmployerForm', registerEmployerForm);
 
 Alpine.start();
+
+// แสดง Flash message ที่ส่งต่อมาจากหน้าก่อนหน้า (เช่น สมัครสมาชิกสำเร็จ / ออกจากระบบ)
+const flash = consumeFlash();
+if (flash?.message) {
+    Alpine.store('toast').show(flash);
+}

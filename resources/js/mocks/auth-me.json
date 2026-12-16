@@ -1,0 +1,35 @@
+{
+  "employer": {
+    "data": {
+      "id": 12,
+      "name": "สมชาย ใจดี",
+      "email": "hr@example-tech.co.th",
+      "role": {
+        "value": "employer",
+        "label": "ผู้ประกอบการ"
+      },
+      "company": {
+        "id": 5,
+        "name": "บริษัท เอ็กแซมเพิล เทค จำกัด",
+        "slug": "example-tech",
+        "status": {
+          "value": "rejected",
+          "label": "ไม่อนุมัติ"
+        },
+        "rejection_reason": "ไม่สามารถยืนยันข้อมูลติดต่อของบริษัทได้ กรุณาตรวจสอบเบอร์โทรศัพท์และเว็บไซต์อีกครั้ง"
+      }
+    }
+  },
+  "admin": {
+    "data": {
+      "id": 1,
+      "name": "ผู้ดูแลระบบหลัก",
+      "email": "admin@university.ac.th",
+      "role": {
+        "value": "admin",
+        "label": "ผู้ดูแลระบบ"
+      },
+      "company": null
+    }
+  }
+}

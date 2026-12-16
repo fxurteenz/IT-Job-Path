@@ -38,3 +38,8 @@ Route::prefix('admin')
     ->group(function (): void {
         Route::view('/', 'pages.admin.dashboard')->name('dashboard');
     });
+
+// TODO(ลบออกก่อนเปิด PR): ดูหน้าแดชบอร์ดด้วย Mock data ระหว่างรอ API Login (เปิดเฉพาะ APP_ENV=local)
+if (app()->isLocal()) {
+    Route::view('/_preview/employer', 'pages.employer.dashboard')->name('employer.dashboard.preview');
+}
