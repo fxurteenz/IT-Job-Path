@@ -24,6 +24,18 @@
           "slug": "business-accounting"
         },
         "total_approved_postings": 15
+      },
+      {
+        "id": 3,
+        "name": "Frontend Developer",
+        "slug": "frontend-developer",
+        "description": "พัฒนาส่วนติดต่อผู้ใช้ของเว็บแอปพลิเคชันให้ใช้งานง่าย รองรับทุกขนาดหน้าจอ และเข้าถึงได้",
+        "category": {
+          "id": 1,
+          "name": "เทคโนโลยีสารสนเทศและดิจิทัล",
+          "slug": "it-digital"
+        },
+        "total_approved_postings": 11
       }
     ]
   },

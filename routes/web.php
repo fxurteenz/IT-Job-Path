@@ -29,6 +29,15 @@ Route::prefix('employer')
     ->name('employer.')
     ->group(function (): void {
         Route::view('/', 'pages.employer.dashboard')->name('dashboard');
+
+        // ระบบจัดการประกาศงาน (docs/fe/employer-job-postings.md ข้อ 1.1)
+        Route::view('/job-postings', 'pages.employer.job-postings.index')
+            ->name('job-postings.index');
+        Route::view('/job-postings/create', 'pages.employer.job-postings.create')
+            ->name('job-postings.create');
+        Route::view('/job-postings/{id}/edit', 'pages.employer.job-postings.edit')
+            ->whereNumber('id')
+            ->name('job-postings.edit');
     });
 
 // Admin Portal Shell
