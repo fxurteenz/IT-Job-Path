@@ -1,4 +1,5 @@
-import { ApiError, apiClient } from '../client.js';
+import { apiClient } from '../client.js';
+import { mockCompanyStatus, mockValidationError, wait } from '../mockUtils.js';
 import loginMock from '../../mocks/auth-login.json';
 import registerEmployerMock from '../../mocks/auth-register-employer.json';
 import meMock from '../../mocks/auth-me.json';
@@ -10,28 +11,14 @@ import meMock from '../../mocks/auth-me.json';
  * - Login:    รหัสผ่าน "wrong" → 422 (อีเมลหรือรหัสผ่านไม่ถูกต้อง), อีเมลขึ้นต้นด้วย "admin" → ได้ผู้ใช้ admin
  * - Register: อีเมลที่มีคำว่า "taken" → 422 อีเมลซ้ำ (ฟอร์มต้องเด้งกลับ Step 1)
  * - Me:       ?mock_role=admin|employer และ ?mock_company_status=pending|approved|rejected บน URL ของหน้า
+ *             (สถานะบริษัทถูกจำไว้ใน sessionStorage และใช้ร่วมกับ mock ประกาศงาน — ดู mockUtils.js)
  */
-
-const MOCK_DELAY_MS = 600;
 
 const COMPANY_STATUS_LABELS = {
     pending: 'รอตรวจสอบ',
     approved: 'อนุมัติแล้ว',
     rejected: 'ไม่อนุมัติ',
 };
-
-function wait(ms = MOCK_DELAY_MS) {
-    return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-function mockValidationError(errors) {
-    return new ApiError({
-        status: 422,
-        code: 'VALIDATION_ERROR',
-        message: 'ข้อมูลที่กรอกไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง',
-        errors,
-    });
-}
 
 async function mockCurrentUser() {
     await wait(300);
@@ -42,13 +29,11 @@ async function mockCurrentUser() {
     }
 
     const response = structuredClone(meMock.employer);
-    const status = params.get('mock_company_status') ?? 'pending';
+    const status = mockCompanyStatus();
 
-    if (status in COMPANY_STATUS_LABELS) {
-        response.data.company.status = { value: status, label: COMPANY_STATUS_LABELS[status] };
-        if (status !== 'rejected') {
-            response.data.company.rejection_reason = null;
-        }
+    response.data.company.status = { value: status, label: COMPANY_STATUS_LABELS[status] };
+    if (status !== 'rejected') {
+        response.data.company.rejection_reason = null;
     }
 
     return response;

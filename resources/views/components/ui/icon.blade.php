@@ -15,7 +15,8 @@
         'close' => '<path d="M6 6l12 12M18 6 6 18"/>',
         'clock' => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
         'alert' => '<path d="M12 3 2 20h20zM12 10v4M12 17h.01"/>',
-        'inbox' => '<path d="M3 13h5l1.5 3h5L16 13h5M5 5h14l2 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-6z"/>',
+        'chevron-down' => '<path d="m6 9 6 6 6-6"/>',
+        'inbox' =>'<path d="M3 13h5l1.5 3h5L16 13h5M5 5h14l2 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-6z"/>',
         default => '',
     };
 @endphp
