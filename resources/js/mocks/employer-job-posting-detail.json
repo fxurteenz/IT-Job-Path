@@ -1,0 +1,65 @@
+{
+  "data": {
+    "id": 101,
+    "title": "Backend Developer (Laravel)",
+    "description": "พัฒนาและดูแลระบบ API ด้วย Laravel 13 และ MySQL\n\nวิธีสมัครงาน: ส่งเรซูเม่มาที่ hr@techcorp.local",
+    "job_role": {
+      "id": 1,
+      "name": "Backend Developer",
+      "slug": "backend-developer",
+      "category_name": "เทคโนโลยีสารสนเทศและดิจิทัล",
+      "is_available": true
+    },
+    "employment_type": {
+      "value": "full_time",
+      "label": "งานประจำ (Full-time)"
+    },
+    "work_mode": {
+      "value": "hybrid",
+      "label": "ไฮบริด (Hybrid)"
+    },
+    "location": "กรุงเทพมหานคร (อโศก)",
+    "salary_min": 30000,
+    "salary_max": 45000,
+    "positions": 2,
+    "skills_count": 2,
+    "skills": [
+      {
+        "skill_id": 3,
+        "name": "PHP และ Laravel Framework",
+        "slug": "php-laravel",
+        "category_name": "การพัฒนาซอฟต์แวร์และระบบ",
+        "required_level": {
+          "value": 3,
+          "label": "ระดับ 3: ปฏิบัติงานได้ด้วยตนเอง (Intermediate)"
+        },
+        "is_required": true,
+        "is_available": true
+      },
+      {
+        "skill_id": 2,
+        "name": "SQL และฐานข้อมูลเชิงสัมพันธ์",
+        "slug": "sql-relational-database",
+        "category_name": "การพัฒนาซอฟต์แวร์และระบบ",
+        "required_level": {
+          "value": 3,
+          "label": "ระดับ 3: ปฏิบัติงานได้ด้วยตนเอง (Intermediate)"
+        },
+        "is_required": false,
+        "is_available": true
+      }
+    ],
+    "status": {
+      "value": "approved",
+      "label": "เผยแพร่แล้ว"
+    },
+    "is_expired": false,
+    "rejection_reason": null,
+    "submitted_at": "2026-12-10T09:30:00+07:00",
+    "approved_at": "2026-12-11T14:00:00+07:00",
+    "closed_at": null,
+    "expires_at": "2027-02-28T23:59:59+07:00",
+    "created_at": "2026-12-10T09:00:00+07:00",
+    "updated_at": "2026-12-11T14:00:00+07:00"
+  }
+}

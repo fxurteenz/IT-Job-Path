@@ -4,15 +4,28 @@
 
 @php
     // route = null → เมนูที่ยังไม่มีหน้า แสดงป้าย "เร็วๆ นี้" และกดไม่ได้
-    // active = pattern ของชื่อ route ที่ถือว่าอยู่ในเมนูนี้ (รองรับ wildcard ของ request()->routeIs())
+    // active = ชื่อ route (string หรือ array, รองรับ wildcard) ที่ถือว่าอยู่ในเมนูนี้
+    // hideForRejectedCompany = ซ่อนเมนูเมื่อบริษัทถูกปฏิเสธ (ดูสถานะจาก $store.auth ฝั่ง Alpine)
     $items = match ($portal) {
         'admin' => [
             ['label' => 'ภาพรวมและการอนุมัติ', 'icon' => 'home', 'route' => 'admin.dashboard', 'active' => 'admin.dashboard*'],
         ],
         default => [
             ['label' => 'ภาพรวม', 'icon' => 'home', 'route' => 'employer.dashboard', 'active' => 'employer.dashboard*'],
-            ['label' => 'ประกาศงานของฉัน', 'icon' => 'briefcase', 'route' => null],
-            ['label' => 'สร้างประกาศงาน', 'icon' => 'plus-circle', 'route' => null],
+            [
+                'label' => 'ประกาศงานของฉัน',
+                'icon' => 'briefcase',
+                'route' => 'employer.job-postings.index',
+                // ไม่ใช้ wildcard employer.job-postings.* เพราะจะ active ซ้อนกับเมนู "สร้างประกาศงาน"
+                'active' => ['employer.job-postings.index', 'employer.job-postings.edit'],
+            ],
+            [
+                'label' => 'สร้างประกาศงาน',
+                'icon' => 'plus-circle',
+                'route' => 'employer.job-postings.create',
+                'active' => 'employer.job-postings.create',
+                'hideForRejectedCompany' => true,
+            ],
             ['label' => 'คำขอเพิ่มทักษะ', 'icon' => 'star', 'route' => null],
             ['label' => 'ข้อมูลบริษัท', 'icon' => 'building', 'route' => null],
         ],
@@ -22,10 +35,14 @@
 <nav aria-label="เมนูแดชบอร์ด" {{ $attributes->merge(['class' => 'px-3 py-4']) }}>
     <ul class="flex flex-col gap-1 text-sm font-medium">
         @foreach ($items as $item)
-            <li>
+            <li
+                @if ($item['hideForRejectedCompany'] ?? false)
+                    x-show="$store.auth.user?.company?.status?.value !== 'rejected'"
+                @endif
+            >
                 @if ($item['route'])
                     @php
-                        $isActive = request()->routeIs($item['active'] ?? $item['route']);
+                        $isActive = request()->routeIs(...(array) ($item['active'] ?? $item['route']));
                     @endphp
 
                     <a
