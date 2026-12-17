@@ -12,7 +12,7 @@
 
 | ชื่อ | ชนิด | จำเป็น | ค่าเริ่มต้น | คำอธิบาย |
 |---|---|---|---|---|
-| `category` | `string` | ไม่ | — | กรองตาม `slug` ของสายงาน (`it`, `business-accounting`, `engineering`) |
+| `category` | `string` | ไม่ | — | กรองตาม `slug` ของสายงาน (`it-digital`, `business-accounting`, `engineering-manufacturing`) |
 | `q` | `string` | ไม่ | — | ค้นหาตามชื่อตำแหน่งงาน |
 
 ### Success Response (`200 OK`)
@@ -28,7 +28,7 @@
       "category": {
         "id": 1,
         "name": "เทคโนโลยีสารสนเทศและดิจิทัล",
-        "slug": "it"
+        "slug": "it-digital"
       },
       "total_approved_postings": 24
     }
