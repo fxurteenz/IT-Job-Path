@@ -17,6 +17,7 @@
         'alert' => '<path d="M12 3 2 20h20zM12 10v4M12 17h.01"/>',
         'chevron-down' => '<path d="m6 9 6 6 6-6"/>',
         'inbox' =>'<path d="M3 13h5l1.5 3h5L16 13h5M5 5h14l2 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-6z"/>',
+        'search' => '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
         default => '',
     };
 @endphp
