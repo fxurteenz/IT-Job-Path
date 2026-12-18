@@ -1,0 +1,16 @@
+info:
+  name: PUT Create Job Posting
+  type: http
+  seq: 2
+
+http:
+  method: PUT
+  url: http://localhost:8000/api/v1/employer/job-postings
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
