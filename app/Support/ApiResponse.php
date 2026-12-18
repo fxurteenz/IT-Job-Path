@@ -34,10 +34,12 @@ final class ApiResponse
 
     /**
      * @param  class-string<JsonResource>|null  $resourceClass
+     * @param  array<string, mixed>  $extraMeta
      */
     public static function paginated(
         LengthAwarePaginator $paginator,
         ?string $resourceClass = null,
+        array $extraMeta = [],
     ): JsonResponse {
         $items = $resourceClass !== null
             ? $resourceClass::collection($paginator->getCollection())->resolve()
@@ -50,7 +52,7 @@ final class ApiResponse
                 'per_page' => $paginator->perPage(),
                 'total' => $paginator->total(),
                 'last_page' => $paginator->lastPage(),
-            ],
+            ] + $extraMeta,
             'links' => [
                 'first' => $paginator->url(1),
                 'last' => $paginator->url($paginator->lastPage()),

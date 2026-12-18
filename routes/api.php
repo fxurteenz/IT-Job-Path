@@ -1,7 +1,10 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\Employer\JobPostingController;
 use App\Http\Controllers\Api\V1\HealthController;
+use App\Http\Controllers\Api\V1\Public\JobRoleController;
+use App\Http\Controllers\Api\V1\Public\SkillController;
 use App\Http\Middleware\RequireSpaSession;
 use Illuminate\Support\Facades\Route;
 
@@ -20,7 +23,8 @@ Route::prefix('v1')->group(function (): void {
 
     // Public endpoints (นักศึกษาและบุคคลทั่วไป: ดู Job Roles, สถิติ Skill, ค้นหาประกาศงาน)
     Route::prefix('public')->name('api.v1.public.')->group(function (): void {
-        // ตัวอย่าง: Route::get('/job-roles', [JobRoleController::class, 'index']);
+        Route::get('/job-roles', [JobRoleController::class, 'index'])->name('job-roles.index');
+        Route::get('/skills', [SkillController::class, 'index'])->name('skills.index');
     });
 
     // Authentication endpoints (สมัครผู้ประกอบการ / เข้าสู่ระบบ / ออกจากระบบ / ข้อมูลผู้ใช้ปัจจุบัน)
@@ -43,7 +47,12 @@ Route::prefix('v1')->group(function (): void {
         ->middleware(['auth:sanctum', 'role:employer'])
         ->name('api.v1.employer.')
         ->group(function (): void {
-            // ตัวอย่าง: Route::apiResource('job-postings', EmployerJobPostingController::class);
+            Route::controller(JobPostingController::class)->group(function (): void {
+                Route::get('/job-postings', 'index')->name('job-postings.index');
+                Route::get('/job-postings/{jobPosting}', 'show')
+                    ->whereNumber('jobPosting')
+                    ->name('job-postings.show');
+            });
         });
 
     // Admin endpoints (ต้องเข้าสู่ระบบและมีบทบาทเป็น admin)
