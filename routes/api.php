@@ -52,6 +52,13 @@ Route::prefix('v1')->group(function (): void {
                 Route::get('/job-postings/{jobPosting}', 'show')
                     ->whereNumber('jobPosting')
                     ->name('job-postings.show');
+
+                Route::middleware(RequireSpaSession::class)->group(function (): void {
+                    Route::post('/job-postings', 'store')->name('job-postings.store');
+                    Route::put('/job-postings/{jobPosting}', 'update')
+                        ->whereNumber('jobPosting')
+                        ->name('job-postings.update');
+                });
             });
         });
 
