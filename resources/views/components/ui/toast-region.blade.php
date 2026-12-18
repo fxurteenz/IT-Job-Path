@@ -16,7 +16,15 @@
                 'border-danger/40': item.variant === 'danger',
             }"
         >
-            <p class="text-foreground text-sm" x-text="item.message"></p>
+            <div class="min-w-0 space-y-1.5">
+                <p class="text-foreground text-sm" x-text="item.message"></p>
+                <a
+                    x-show="item.action"
+                    x-bind:href="item.action?.href"
+                    x-text="item.action?.label"
+                    class="text-primary text-sm font-medium hover:underline"
+                ></a>
+            </div>
             <button
                 type="button"
                 aria-label="ปิดการแจ้งเตือน"

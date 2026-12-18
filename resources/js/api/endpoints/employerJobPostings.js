@@ -470,7 +470,8 @@ async function mockList({ status, q, page = 1, per_page = 15 } = {}) {
     const filtered = postings
         .filter((posting) => !status || posting.status.value === status)
         .filter((posting) => !keyword || posting.title.toLowerCase().includes(keyword))
-        .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+        // เรียงแบบเดียวกับ BE: updated_at ล่าสุดก่อน แล้วตาม id มากไปน้อย
+        .sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at) || b.id - a.id);
 
     const lastPage = Math.max(Math.ceil(filtered.length / perPage), 1);
     const currentPage = Math.min(Math.max(Number(page) || 1, 1), lastPage);
