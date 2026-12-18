@@ -4,6 +4,8 @@ import { createToastStore } from './stores/toast.js';
 import { systemStatusCard } from './components/systemStatusCard.js';
 import { loginForm } from './components/loginForm.js';
 import { registerEmployerForm } from './components/registerEmployerForm.js';
+import { employerJobPostingList } from './components/employerJobPostingList.js';
+import { employerDashboard } from './components/employerDashboard.js';
 import { consumeFlash } from './utils/flash.js';
 
 /**
@@ -48,6 +50,8 @@ Alpine.store('toast', createToastStore());
 Alpine.data('systemStatusCard', systemStatusCard);
 Alpine.data('loginForm', loginForm);
 Alpine.data('registerEmployerForm', registerEmployerForm);
+Alpine.data('employerJobPostingList', employerJobPostingList);
+Alpine.data('employerDashboard', employerDashboard);
 
 Alpine.start();
 
