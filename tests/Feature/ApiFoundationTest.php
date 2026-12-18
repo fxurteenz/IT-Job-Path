@@ -13,6 +13,7 @@ use App\Support\ApiResponse;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
@@ -120,6 +121,20 @@ class ApiFoundationTest extends TestCase
         $this->get('/admin')->assertRedirect('/login');
     }
 
+    public function test_extra_metadata_preserves_existing_pagination_fields(): void
+    {
+        $page = new LengthAwarePaginator([], 0, 15, 1);
+        $original = ApiResponse::paginated($page)->getData(true);
+        $extended = ApiResponse::paginated($page, extraMeta: [
+            'total' => 99,
+            'status_counts' => ['all' => 0],
+        ])->getData(true);
+
+        $this->assertArrayNotHasKey('status_counts', $original['meta']);
+        $original['meta']['status_counts'] = ['all' => 0];
+        $this->assertSame($original, $extended);
+    }
+
     public function test_phase_one_schema_seeder_and_model_relationships_work(): void
     {
         $this->seed(DatabaseSeeder::class);
@@ -134,6 +149,9 @@ class ApiFoundationTest extends TestCase
         $this->assertCount(5, $skill->levelDescriptions);
         $this->assertSame(SkillLevel::Awareness, $skill->levelDescriptions->first()->level);
 
+        $publishedBefore = JobPosting::query()->published()->count();
+        $countedBefore = JobPosting::query()->countedInStats()->count();
+
         $posting = JobPosting::factory()->approved()->create([
             'company_id' => $employer->company_id,
             'job_role_id' => $jobRole->id,
@@ -146,8 +164,8 @@ class ApiFoundationTest extends TestCase
             'is_required' => true,
         ]);
 
-        $this->assertCount(1, JobPosting::query()->published()->get());
-        $this->assertCount(1, JobPosting::query()->countedInStats()->get());
+        $this->assertSame($publishedBefore + 1, JobPosting::query()->published()->count());
+        $this->assertSame($countedBefore + 1, JobPosting::query()->countedInStats()->count());
         $this->assertSame(3, (int) $posting->skills()->firstOrFail()->pivot->required_level);
     }
 }
