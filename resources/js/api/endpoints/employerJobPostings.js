@@ -34,12 +34,19 @@ const BASE_PATH = '/api/v1/employer/job-postings';
  * @returns {Promise<{ data: object[], meta: object, links: object }>} meta มี status_counts เสมอ
  */
 export function listEmployerJobPostings(params = {}) {
-    return apiClient.get(BASE_PATH, { params, mock: () => mockList(params) });
+    return apiClient.get(BASE_PATH, {
+        params,
+        redirectOn401: true,
+        mock: () => mockList(params),
+    });
 }
 
 /** @returns {Promise<{ data: object }>} EmployerJobPostingDetail */
 export function getEmployerJobPosting(id) {
-    return apiClient.get(`${BASE_PATH}/${encodeURIComponent(id)}`, { mock: () => mockGet(id) });
+    return apiClient.get(`${BASE_PATH}/${encodeURIComponent(id)}`, {
+        redirectOn401: true,
+        mock: () => mockGet(id),
+    });
 }
 
 /**
@@ -60,6 +67,7 @@ export function updateEmployerJobPosting(id, payload) {
 /** ปุ่มลัด: ส่งขออนุมัติ (draft / rejected → pending) */
 export function submitEmployerJobPosting(id) {
     return apiClient.post(`${BASE_PATH}/${encodeURIComponent(id)}/submit`, undefined, {
+        redirectOn401: true,
         mock: () => mockSubmit(id),
     });
 }
@@ -67,6 +75,7 @@ export function submitEmployerJobPosting(id) {
 /** ปุ่มลัด: ดึงกลับเป็นฉบับร่าง (pending → draft) */
 export function withdrawEmployerJobPosting(id) {
     return apiClient.post(`${BASE_PATH}/${encodeURIComponent(id)}/withdraw`, undefined, {
+        redirectOn401: true,
         mock: () => mockWithdraw(id),
     });
 }
@@ -74,6 +83,7 @@ export function withdrawEmployerJobPosting(id) {
 /** ปุ่มลัด: ปิดรับสมัคร (approved → closed) */
 export function closeEmployerJobPosting(id) {
     return apiClient.post(`${BASE_PATH}/${encodeURIComponent(id)}/close`, undefined, {
+        redirectOn401: true,
         mock: () => mockClose(id),
     });
 }
@@ -81,6 +91,7 @@ export function closeEmployerJobPosting(id) {
 /** ลบประกาศ (Soft Delete) — คืน { data: null, message } */
 export function deleteEmployerJobPosting(id) {
     return apiClient.delete(`${BASE_PATH}/${encodeURIComponent(id)}`, {
+        redirectOn401: true,
         mock: () => mockDelete(id),
     });
 }
