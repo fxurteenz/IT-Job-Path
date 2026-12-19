@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\Employer\JobPostingController;
+use App\Http\Controllers\Api\V1\Employer\JobPostingLifecycleController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\Public\JobRoleController;
 use App\Http\Controllers\Api\V1\Public\SkillController;
@@ -60,6 +61,23 @@ Route::prefix('v1')->group(function (): void {
                         ->name('job-postings.update');
                 });
             });
+
+            Route::controller(JobPostingLifecycleController::class)
+                ->middleware(RequireSpaSession::class)
+                ->group(function (): void {
+                    Route::post('/job-postings/{jobPosting}/submit', 'submit')
+                        ->whereNumber('jobPosting')
+                        ->name('job-postings.submit');
+                    Route::post('/job-postings/{jobPosting}/withdraw', 'withdraw')
+                        ->whereNumber('jobPosting')
+                        ->name('job-postings.withdraw');
+                    Route::post('/job-postings/{jobPosting}/close', 'close')
+                        ->whereNumber('jobPosting')
+                        ->name('job-postings.close');
+                    Route::delete('/job-postings/{jobPosting}', 'destroy')
+                        ->whereNumber('jobPosting')
+                        ->name('job-postings.destroy');
+                });
         });
 
     // Admin endpoints (ต้องเข้าสู่ระบบและมีบทบาทเป็น admin)
