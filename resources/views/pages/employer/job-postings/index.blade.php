@@ -59,7 +59,7 @@
                         type="search"
                         x-model="searchInput"
                         x-on:input="onSearchInput()"
-                        placeholder="ค้นหาจากชื่อตำแหน่งหรือสถานที่"
+                        placeholder="ค้นหาจากชื่อตำแหน่งงาน"
                         autocomplete="off"
                         class="border-border bg-surface text-foreground placeholder:text-muted-foreground focus-visible:outline-ring min-h-11 w-full rounded-md border py-2 pr-3 pl-9 text-sm focus-visible:outline-2 focus-visible:outline-offset-2"
                     />
