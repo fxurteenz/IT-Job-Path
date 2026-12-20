@@ -46,7 +46,21 @@
 
 | ชื่อ | ชนิด | จำเป็น | ค่าเริ่มต้น | คำอธิบาย |
 |---|---|---|---|---|
-| `period` | `string` | ไม่ | `all` | ช่วงเวลาที่ใช้วิเคราะห์: `6m` (6 เดือนล่าสุด), `1y` (1 ปีล่าสุด), `all` (ทั้งหมด) |
+| `period` | `string` | ไม่ | `all` | ช่วงเวลาที่ใช้วิเคราะห์: `6m` (6 เดือนเต็มล่าสุดก่อนเดือนปัจจุบัน), `1y` (12 เดือนเต็มล่าสุดก่อนเดือนปัจจุบัน), `all` (ทั้งหมด) |
+
+### ข้อตกลงพฤติกรรมระบบร่วมกัน (BE & FE Flow Agreement)
+
+1. **นิยามช่วงเวลา `period` (อิง bucket รายเดือน `YYYY-MM-01`):**
+   - `6m`: ไม่รวมเดือนปัจจุบัน (`period >= now()->startOfMonth()->subMonths(6)` และ `period < now()->startOfMonth()`)
+   - `1y`: ไม่รวมเดือนปัจจุบัน (`period >= now()->startOfMonth()->subMonths(12)` และ `period < now()->startOfMonth()`)
+   - `all`: ไม่กรอง `period` (รวมเดือนปัจจุบันทั้งหมดที่มีในตารางสถิติ)
+2. **การกรองทักษะที่พร้อมใช้งาน:** แสดงเฉพาะทักษะที่มี `status = approved` และยังไม่ถูก Soft Delete (`deleted_at IS NULL`) เท่านั้น
+3. **สูตรคำนวณตัวเลข:**
+   - `demand_percent`: `total_postings > 0 ? round((posting_count / total_postings) * 100, 1) : 0.0`
+   - `median_level`: ใช้ค่าล่าง (Lower median) — เลือกระดับ `1–5` แรกที่ความถี่สะสม `>= ceil(level_total / 2)` แล้วแปลงเป็น `{ "value": int, "label": string }` ด้วย `SkillLevel::toArray()`
+   - `level_distribution`: ส่งเป็น JSON Object ที่มีคีย์ `"1"` ถึง `"5"` ครบเสมอ (Cast `(object)` เพื่อไม่ให้กลายเป็น Array)
+4. **การจัดเรียงรายการทักษะ:** เรียงตาม `posting_count DESC` แล้วตามชื่อทักษะ `name ASC`
+5. **กรณีตำแหน่งงานไม่มีข้อมูลสถิติในช่วงเวลาที่เลือก:** คืน `200 OK` พร้อม `total_postings: 0` และ `skills: []`
 
 ### Success Response (`200 OK`)
 
@@ -84,3 +98,10 @@
   }
 }
 ```
+
+### Error Cases เฉพาะของ Endpoint นี้
+
+| HTTP | `code` | เงื่อนไขที่เกิด |
+|---|---|---|
+| `404` | `NOT_FOUND` | ไม่พบ `slug` ของตำแหน่งงาน, ตำแหน่งงานยังไม่ผ่านการอนุมัติ, หรือถูก Soft Delete |
+| `422` | `VALIDATION_ERROR` | ค่า `period` ไม่ใช่ `6m`, `1y`, หรือ `all` |
