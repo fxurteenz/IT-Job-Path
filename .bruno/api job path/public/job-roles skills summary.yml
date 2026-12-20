@@ -1,0 +1,28 @@
+info:
+  name: job-roles skills summary
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: "{{api_v1}}/public/job-roles/qa-engineer/skills?period=6m"
+  params:
+    - name: period
+      value: 6m
+      type: query
+    - name: period
+      value: 1y
+      type: query
+      disabled: true
+    - name: period
+      value: all
+      type: query
+      disabled: true
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
