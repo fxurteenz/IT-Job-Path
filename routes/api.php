@@ -25,6 +25,7 @@ Route::prefix('v1')->group(function (): void {
     // Public endpoints (นักศึกษาและบุคคลทั่วไป: ดู Job Roles, สถิติ Skill, ค้นหาประกาศงาน)
     Route::prefix('public')->name('api.v1.public.')->group(function (): void {
         Route::get('/job-roles', [JobRoleController::class, 'index'])->name('job-roles.index');
+        Route::get('/job-roles/{slug}/skills', [JobRoleController::class, 'skills'])->name('job-roles.skills');
         Route::get('/skills', [SkillController::class, 'index'])->name('skills.index');
     });
 
