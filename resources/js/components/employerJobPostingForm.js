@@ -20,10 +20,19 @@ export const MAX_SKILLS = 15;
 export const DESCRIPTION_MAX_LENGTH = 10000;
 const DEFAULT_SKILL_LEVEL = 3;
 
-/** ลำดับช่องในฟอร์ม (id ของ element = ชื่อฟิลด์) ใช้เลือกช่องแรกที่ผิดเพื่อโฟกัส */
+const DEFAULT_LEVEL_DESCRIPTIONS = {
+    1: 'เข้าใจแนวคิดและหลักการพื้นฐาน สามารถปฏิบัติงานตามคำแนะนำได้',
+    2: 'ปฏิบัติงานพื้นฐานตามขั้นตอนที่กำหนดได้ภายใต้การดูแลเบื้องต้น',
+    3: 'ปฏิบัติงานหลักและแก้ปัญหาเฉพาะหน้าได้ด้วยตนเองอย่างครบถ้วน',
+    4: 'ประยุกต์ใช้ในงานซับซ้อน วางแนวทาง และให้คำแนะนำแก่ทีมได้',
+    5: 'กำหนดมาตรฐานหรือสถาปัตยกรรมระดับองค์กร และถ่ายทอดองค์ความรู้เชิงลึกได้',
+};
+
+/** ลำดับช่องในฟอร์ม ใช้เลือกช่องแรกที่ผิดเพื่อโฟกัส */
 const BASE_FIELD_ORDER = [
     'title',
     'job_role_id',
+    'job_role_name',
     'employment_type',
     'work_mode',
     'positions',
@@ -35,11 +44,9 @@ const BASE_FIELD_ORDER = [
     'skills',
 ];
 
-/** ฟิลด์ข้อความ/ตัวเลือกของฟอร์ม (ค่าเป็น string ตามที่ x-model ใช้ แล้วแปลงชนิดตอนสร้าง payload) */
 function emptyForm() {
     return {
         title: '',
-        job_role_id: '',
         employment_type: '',
         work_mode: '',
         positions: '1',
@@ -51,7 +58,7 @@ function emptyForm() {
     };
 }
 
-/** '' / null → null, ตัวเลข → Number (ทศนิยมหรือข้อความผิดรูปแบบส่งต่อให้ BE ตอบ 422 ตามกฎเดียวกัน) */
+/** '' / null → null, ตัวเลข → Number */
 function toNumberOrNull(value) {
     if (value === null || value === undefined || String(value).trim() === '') {
         return null;
@@ -67,14 +74,14 @@ function toInputString(value) {
 }
 
 /**
- * ฟอร์มสร้าง / แก้ไข / คัดลอกประกาศงาน (docs/fe/employer-job-postings.md ข้อ 5.3)
+ * ฟอร์มสร้าง / แก้ไข / คัดลอกประกาศงาน (Post-Moderation + Combobox พิมพ์ตำแหน่งงานและทักษะใหม่)
  *
  * @param {{
  *   mode: 'create' | 'edit',
- *   postingId?: number | null,  โหมด edit
+ *   postingId?: number | null,
  *   listUrl: string,
  *   createUrl: string,
- * }} options โหมดคัดลอกอ่านจาก ?from={id} ของหน้า create
+ * }} options
  */
 export function employerJobPostingForm({ mode, postingId = null, listUrl, createUrl }) {
     return {
@@ -86,24 +93,32 @@ export function employerJobPostingForm({ mode, postingId = null, listUrl, create
         errorMessage: '',
         errorStatus: null,
 
-        // ข้อมูลอ้างอิง
+        // ข้อมูลอ้างอิงจาก Master Data
         jobRoles: [],
         skillsCatalog: [],
-        original: null, // ประกาศเดิม (โหมด edit) — ใช้ดูสถานะ / เหตุผลที่ไม่อนุมัติ
-        unavailableJobRole: null, // ตำแหน่งงานเดิมที่ถูกปิดใช้ (โหมด edit) — แสดงเป็นตัวเลือกพร้อมป้ายเตือน
+        original: null,
 
         form: emptyForm(),
-        selectedSkills: [],
-        errors: {},
 
+        // Combobox ตำแหน่งงาน
+        jobRoleSelection: null,
+        jobRoleQuery: '',
+        jobRoleOpen: false,
+        jobRoleActiveIndex: -1,
+
+        // Combobox ทักษะ + รายการทักษะที่เลือก
+        selectedSkills: [],
         skillSearch: '',
         skillCategory: '',
+        skillListboxOpen: false,
+        skillActiveIndex: -1,
+
+        errors: {},
 
         saving: null, // null | 'save_draft' | 'submit'
-        pendingAction: null, // action ที่รอยืนยันใน Modal (แก้ไขประกาศที่เผยแพร่อยู่)
         isDirty: false,
 
-        // ตัวเลือกคงที่ + helper สำหรับ template
+        // ตัวเลือกคงที่สำหรับ template
         employmentTypeOptions: EMPLOYMENT_TYPE_OPTIONS,
         workModeOptions: WORK_MODE_OPTIONS,
         skillLevelOptions: SKILL_LEVEL_OPTIONS,
@@ -119,7 +134,6 @@ export function employerJobPostingForm({ mode, postingId = null, listUrl, create
                 this.fromId = Number.isInteger(from) && from > 0 ? from : null;
             }
 
-            // เตือนก่อนออกจากหน้าเมื่อยังมีการแก้ไขที่ไม่ได้บันทึก
             window.addEventListener('beforeunload', (event) => {
                 if (this.isDirty) {
                     event.preventDefault();
@@ -140,7 +154,6 @@ export function employerJobPostingForm({ mode, postingId = null, listUrl, create
             return this.$store.auth.user?.company?.status?.value ?? null;
         },
 
-        /** รอทั้งข้อมูลฟอร์มและข้อมูลผู้ใช้ (สถานะบริษัท) ก่อนตัดสินว่าจะแสดงฟอร์มหรือบล็อก */
         get pageState() {
             if (this.state !== 'ready') {
                 return this.state;
@@ -149,7 +162,6 @@ export function employerJobPostingForm({ mode, postingId = null, listUrl, create
             return this.$store.auth.loaded ? 'ready' : 'loading';
         },
 
-        /** เหตุผลที่ไม่ให้กรอกฟอร์ม: บริษัทไม่ผ่านการอนุมัติ หรือประกาศปิดรับสมัครแล้ว */
         get blockedReason() {
             if (this.companyStatus === 'rejected') {
                 return 'company_rejected';
@@ -170,7 +182,6 @@ export function employerJobPostingForm({ mode, postingId = null, listUrl, create
             return this.mode === 'edit' && this.original?.status?.value === 'approved';
         },
 
-        /** ผูกกับ input/change ของ <form> — ไม่นับช่องค้นหา/ตัวกรองทักษะ (data-dirty-ignore) */
         markDirty(event) {
             if (this.state === 'ready' && !event?.target?.closest?.('[data-dirty-ignore]')) {
                 this.isDirty = true;
@@ -189,31 +200,242 @@ export function employerJobPostingForm({ mode, postingId = null, listUrl, create
             return listUrl;
         },
 
-        // ---------------- Section 1–2 ----------------
+        // ---------------- Combobox 1: ตำแหน่งงาน (Job Role) ----------------
 
-        /** ตำแหน่งงานจัดกลุ่มตามสายงาน (category.name) สำหรับ <optgroup> */
-        get jobRoleGroups() {
-            const groups = new Map();
+        /** แตกตัวเลือกทั้งชื่อรายการกลางและคำพ้อง */
+        get allJobRoleOptions() {
+            const options = [];
+
             this.jobRoles.forEach((role) => {
-                const label = role.category?.name ?? 'อื่น ๆ';
-                if (!groups.has(label)) {
-                    groups.set(label, []);
-                }
-                groups.get(label).push(role);
+                const categoryName = role.category?.name ?? '';
+                options.push({
+                    key: `role-${role.id}`,
+                    id: role.id,
+                    canonical_id: role.id,
+                    name: role.name,
+                    canonical_name: role.name,
+                    display_label: role.name,
+                    category_name: categoryName,
+                    is_keyword: false,
+                });
+
+                (role.keywords ?? []).forEach((kw) => {
+                    options.push({
+                        key: `role-${kw.id}`,
+                        id: kw.id,
+                        canonical_id: role.id,
+                        name: kw.name,
+                        canonical_name: role.name,
+                        display_label: `${kw.name} (จัดอยู่ในกลุ่ม ${role.name})`,
+                        category_name: categoryName,
+                        is_keyword: true,
+                    });
+                });
             });
 
-            return [...groups].map(([label, roles]) => ({
-                label,
-                roles: [...roles].sort((a, b) => a.name.localeCompare(b.name, 'th')),
-            }));
+            return options;
+        },
+
+        get filteredJobRoleOptions() {
+            const q = this.jobRoleQuery.trim().toLowerCase();
+            // ถ้ายังไม่ได้พิมพ์ หรือข้อความตรงกับรายการที่เลือกไว้อยู่แล้ว ให้แสดงตัวเลือกทั้งหมดเพื่อให้เปลี่ยนค่าได้ทันที
+            if (!q || (this.jobRoleSelection && q === this.jobRoleSelection.name.toLowerCase())) {
+                return this.allJobRoleOptions;
+            }
+
+            return this.allJobRoleOptions.filter(
+                (opt) =>
+                    opt.name.toLowerCase().includes(q) ||
+                    opt.canonical_name.toLowerCase().includes(q) ||
+                    opt.category_name.toLowerCase().includes(q)
+            );
+        },
+
+        get trimmedJobRoleQuery() {
+            return this.jobRoleQuery.trim();
+        },
+
+        get canCreateCustomJobRole() {
+            const q = this.trimmedJobRoleQuery;
+            if (!q) {
+                return false;
+            }
+
+            const lower = q.toLowerCase();
+            if (this.jobRoleSelection && this.jobRoleSelection.name.toLowerCase() === lower) {
+                return false;
+            }
+
+            return !this.allJobRoleOptions.some((opt) => opt.name.toLowerCase() === lower);
+        },
+
+        get jobRoleTotalItems() {
+            return this.filteredJobRoleOptions.length + (this.canCreateCustomJobRole ? 1 : 0);
+        },
+
+        get jobRoleActiveDescendant() {
+            if (!this.jobRoleOpen || this.jobRoleActiveIndex < 0) {
+                return null;
+            }
+
+            if (this.jobRoleActiveIndex < this.filteredJobRoleOptions.length) {
+                return `job-role-opt-${this.jobRoleActiveIndex}`;
+            }
+
+            return this.canCreateCustomJobRole ? 'job-role-opt-custom' : null;
+        },
+
+        get jobRoleError() {
+            return this.errors.job_role_id || this.errors.job_role_name || '';
+        },
+
+        get customJobRoleOptionLabel() {
+            return `+ ใช้คำว่า '${this.trimmedJobRoleQuery}' (รายการใหม่)`;
+        },
+
+        get selectedJobRoleLabel() {
+            if (!this.jobRoleSelection) {
+                return '';
+            }
+
+            return this.jobRoleSelection.is_keyword
+                ? `${this.jobRoleSelection.name} (จัดอยู่ในกลุ่ม ${this.jobRoleSelection.canonical_name})`
+                : this.jobRoleSelection.name;
         },
 
         get isUnavailableJobRoleSelected() {
-            return (
-                this.unavailableJobRole !== null &&
-                this.form.job_role_id === String(this.unavailableJobRole.id)
-            );
+            return this.jobRoleSelection !== null && this.jobRoleSelection.is_available === false;
         },
+
+        openJobRoleListbox() {
+            this.jobRoleOpen = true;
+            if (this.jobRoleActiveIndex >= this.jobRoleTotalItems) {
+                this.jobRoleActiveIndex = -1;
+            }
+        },
+
+        closeJobRoleListbox() {
+            this.jobRoleOpen = false;
+            this.jobRoleActiveIndex = -1;
+            // หากมีรายการที่เลือกไว้แล้วแต่ผู้ใช้ไม่ได้กดยืนยันคำอื่น ให้คืนข้อความตามรายการที่เลือก
+            if (this.jobRoleSelection) {
+                this.jobRoleQuery = this.jobRoleSelection.name;
+            }
+        },
+
+        onJobRoleInput() {
+            this.jobRoleOpen = true;
+            this.jobRoleActiveIndex = 0;
+            this.clearJobRoleErrors();
+
+            if (this.jobRoleSelection && this.jobRoleQuery.trim() !== this.jobRoleSelection.name) {
+                this.jobRoleSelection = null;
+            }
+            this.isDirty = true;
+        },
+
+        onJobRoleKeydown(event) {
+            const total = this.jobRoleTotalItems;
+
+            if (event.key === 'ArrowDown') {
+                event.preventDefault();
+                this.jobRoleOpen = true;
+                if (total > 0) {
+                    this.jobRoleActiveIndex = (this.jobRoleActiveIndex + 1) % total;
+                }
+                return;
+            }
+
+            if (event.key === 'ArrowUp') {
+                event.preventDefault();
+                this.jobRoleOpen = true;
+                if (total > 0) {
+                    this.jobRoleActiveIndex =
+                        this.jobRoleActiveIndex <= 0 ? total - 1 : this.jobRoleActiveIndex - 1;
+                }
+                return;
+            }
+
+            if (event.key === 'Escape') {
+                if (this.jobRoleOpen) {
+                    event.preventDefault();
+                    this.closeJobRoleListbox();
+                }
+                return;
+            }
+
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                if (!this.jobRoleOpen) {
+                    this.openJobRoleListbox();
+                    return;
+                }
+
+                const idx = this.jobRoleActiveIndex >= 0 ? this.jobRoleActiveIndex : 0;
+                if (idx < this.filteredJobRoleOptions.length) {
+                    this.selectJobRoleOption(this.filteredJobRoleOptions[idx]);
+                } else if (this.canCreateCustomJobRole) {
+                    this.selectCustomJobRole();
+                }
+            }
+        },
+
+        selectJobRoleOption(opt) {
+            this.jobRoleSelection = {
+                id: opt.id,
+                name: opt.name,
+                canonical_name: opt.canonical_name,
+                category_name: opt.category_name,
+                is_keyword: opt.is_keyword,
+                is_mapped: true,
+                is_available: true,
+                is_custom: false,
+            };
+            this.jobRoleQuery = opt.name;
+            this.jobRoleOpen = false;
+            this.jobRoleActiveIndex = -1;
+            this.clearJobRoleErrors();
+            this.isDirty = true;
+        },
+
+        selectCustomJobRole() {
+            const name = this.trimmedJobRoleQuery;
+            if (!name) {
+                return;
+            }
+
+            this.jobRoleSelection = {
+                id: null,
+                name,
+                canonical_name: null,
+                category_name: null,
+                is_keyword: false,
+                is_mapped: false,
+                is_available: true,
+                is_custom: true,
+            };
+            this.jobRoleQuery = name;
+            this.jobRoleOpen = false;
+            this.jobRoleActiveIndex = -1;
+            this.clearJobRoleErrors();
+            this.isDirty = true;
+        },
+
+        clearJobRoleSelection() {
+            this.jobRoleSelection = null;
+            this.jobRoleQuery = '';
+            this.clearJobRoleErrors();
+            this.isDirty = true;
+            this.openJobRoleListbox();
+            this.$nextTick(() => document.getElementById('job_role_combobox')?.focus());
+        },
+
+        clearJobRoleErrors() {
+            delete this.errors.job_role_id;
+            delete this.errors.job_role_name;
+        },
+
+        // ---------------- Section 1–2 Helpers ----------------
 
         get descriptionLength() {
             return this.form.description.length;
@@ -223,9 +445,8 @@ export function employerJobPostingForm({ mode, postingId = null, listUrl, create
             return formatSalary(this.form.salary_min, this.form.salary_max);
         },
 
-        // ---------------- Section 3: Skill Picker ----------------
+        // ---------------- Combobox 2: ทักษะ (Section 3 Skill Combobox) ----------------
 
-        /** หมวดหมู่ทักษะจากข้อมูล API เรียงตาม sort_order */
         get skillCategories() {
             const categories = new Map();
             this.skillsCatalog.forEach((skill) => {
@@ -239,16 +460,97 @@ export function employerJobPostingForm({ mode, postingId = null, listUrl, create
             );
         },
 
-        get filteredSkills() {
+        /** แตกตัวเลือกทักษะทั้งชื่อรายการกลางและคำพ้อง พร้อมคำอธิบายระดับ 1–5 จากรายการกลางแม่ */
+        get allSkillOptions() {
+            const options = [];
+
+            this.skillsCatalog.forEach((skill) => {
+                options.push({
+                    key: `skill-${skill.id}`,
+                    skill_id: skill.id,
+                    canonical_id: skill.id,
+                    name: skill.name,
+                    canonical_name: skill.name,
+                    display_label: skill.name,
+                    description: skill.description ?? '',
+                    category: skill.category ?? null,
+                    level_descriptions: skill.level_descriptions ?? null,
+                    is_keyword: false,
+                });
+
+                (skill.keywords ?? []).forEach((kw) => {
+                    options.push({
+                        key: `skill-${kw.id}`,
+                        skill_id: kw.id,
+                        canonical_id: skill.id,
+                        name: kw.name,
+                        canonical_name: skill.name,
+                        display_label: `${kw.name} (จัดอยู่ในกลุ่ม ${skill.name})`,
+                        description: skill.description ?? '',
+                        category: skill.category ?? null,
+                        level_descriptions: skill.level_descriptions ?? null,
+                        is_keyword: true,
+                    });
+                });
+            });
+
+            return options;
+        },
+
+        get filteredSkillOptions() {
             const keyword = this.skillSearch.trim().toLowerCase();
 
-            return this.skillsCatalog.filter(
-                (skill) =>
-                    (!this.skillCategory || skill.category?.slug === this.skillCategory) &&
+            return this.allSkillOptions.filter(
+                (opt) =>
+                    (!this.skillCategory || opt.category?.slug === this.skillCategory) &&
                     (!keyword ||
-                        skill.name.toLowerCase().includes(keyword) ||
-                        (skill.description ?? '').toLowerCase().includes(keyword))
+                        opt.name.toLowerCase().includes(keyword) ||
+                        opt.canonical_name.toLowerCase().includes(keyword) ||
+                        opt.description.toLowerCase().includes(keyword))
             );
+        },
+
+        get trimmedSkillSearch() {
+            return this.skillSearch.trim();
+        },
+
+        get canCreateCustomSkill() {
+            const q = this.trimmedSkillSearch;
+            if (!q) {
+                return false;
+            }
+
+            const lower = q.toLowerCase();
+
+            return !this.allSkillOptions.some((opt) => opt.name.toLowerCase() === lower);
+        },
+
+        get customSkillOptionLabel() {
+            return this.isCustomSkillAlreadyAdded(this.trimmedSkillSearch)
+                ? `เพิ่มคำว่า '${this.trimmedSkillSearch}' แล้ว`
+                : `+ ใช้คำว่า '${this.trimmedSkillSearch}' (รายการใหม่)`;
+        },
+
+        skillOptionAriaLabel(opt) {
+            return this.isSkillOptionSelected(opt)
+                ? `เลือกทักษะ ${opt.display_label} แล้ว`
+                : `เพิ่มทักษะ ${opt.display_label}`;
+        },
+
+        get skillTotalListboxItems() {
+            return this.filteredSkillOptions.length + (this.canCreateCustomSkill ? 1 : 0);
+        },
+
+        get skillActiveDescendant() {
+            if (!this.skillListboxOpen || this.skillActiveIndex < 0) {
+                return null;
+            }
+
+            if (this.skillActiveIndex < this.filteredSkillOptions.length) {
+                return `skill-opt-${this.skillActiveIndex}`;
+            }
+
+            return this.canCreateCustomSkill ? 'skill-opt-custom' : null;
         },
 
         get isSkillLimitReached() {
@@ -263,31 +565,127 @@ export function employerJobPostingForm({ mode, postingId = null, listUrl, create
             return this.selectedSkills.filter((item) => !item.is_available).length;
         },
 
-        isSkillSelected(skillId) {
-            return this.selectedSkills.some((item) => item.skill_id === skillId);
+        isSkillOptionSelected(opt) {
+            return this.selectedSkills.some(
+                (item) =>
+                    (item.skill_id !== null && item.skill_id === opt.skill_id) ||
+                    item.name.toLowerCase() === opt.name.toLowerCase()
+            );
         },
 
-        addSkill(skill) {
-            if (this.isSkillSelected(skill.id) || this.isSkillLimitReached) {
+        isCustomSkillAlreadyAdded(rawName) {
+            const lower = String(rawName ?? '')
+                .trim()
+                .toLowerCase();
+            if (!lower) {
+                return false;
+            }
+
+            return this.selectedSkills.some((item) => item.name.toLowerCase() === lower);
+        },
+
+        onSkillSearchInput() {
+            this.skillListboxOpen = true;
+            this.skillActiveIndex = 0;
+        },
+
+        onSkillKeydown(event) {
+            const total = this.skillTotalListboxItems;
+
+            if (event.key === 'ArrowDown') {
+                event.preventDefault();
+                this.skillListboxOpen = true;
+                if (total > 0) {
+                    this.skillActiveIndex = (this.skillActiveIndex + 1) % total;
+                }
+                return;
+            }
+
+            if (event.key === 'ArrowUp') {
+                event.preventDefault();
+                this.skillListboxOpen = true;
+                if (total > 0) {
+                    this.skillActiveIndex =
+                        this.skillActiveIndex <= 0 ? total - 1 : this.skillActiveIndex - 1;
+                }
+                return;
+            }
+
+            if (event.key === 'Escape') {
+                if (this.skillListboxOpen) {
+                    event.preventDefault();
+                    this.skillListboxOpen = false;
+                    this.skillActiveIndex = -1;
+                }
+                return;
+            }
+
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                if (total === 0) {
+                    return;
+                }
+
+                const idx = this.skillActiveIndex >= 0 ? this.skillActiveIndex : 0;
+                if (idx < this.filteredSkillOptions.length) {
+                    this.addSkillOption(this.filteredSkillOptions[idx]);
+                } else if (this.canCreateCustomSkill) {
+                    this.addCustomSkill();
+                }
+            }
+        },
+
+        addSkillOption(opt) {
+            if (this.isSkillOptionSelected(opt) || this.isSkillLimitReached) {
                 return;
             }
 
             this.selectedSkills.push({
-                skill_id: skill.id,
-                name: skill.name,
-                category_name: skill.category?.name ?? '',
-                level_descriptions: skill.level_descriptions ?? null,
+                uid: `id-${opt.skill_id}`,
+                skill_id: opt.skill_id,
+                skill_name: null,
+                name: opt.name,
+                canonical_name: opt.canonical_name,
+                category_name: opt.category?.name ?? '',
+                level_descriptions: opt.level_descriptions ?? null,
                 required_level: DEFAULT_SKILL_LEVEL,
                 is_required: true,
+                is_mapped: true,
                 is_available: true,
             });
+            this.skillSearch = '';
+            this.skillActiveIndex = -1;
+            this.clearSkillErrors();
+            this.isDirty = true;
+        },
+
+        addCustomSkill() {
+            const name = this.trimmedSkillSearch;
+            if (!name || this.isCustomSkillAlreadyAdded(name) || this.isSkillLimitReached) {
+                return;
+            }
+
+            this.selectedSkills.push({
+                uid: `new-${name.toLowerCase()}`,
+                skill_id: null,
+                skill_name: name,
+                name,
+                canonical_name: null,
+                category_name: '',
+                level_descriptions: null,
+                required_level: DEFAULT_SKILL_LEVEL,
+                is_required: true,
+                is_mapped: false,
+                is_available: true,
+            });
+            this.skillSearch = '';
+            this.skillActiveIndex = -1;
             this.clearSkillErrors();
             this.isDirty = true;
         },
 
         removeSkill(index) {
             this.selectedSkills.splice(index, 1);
-            // ลำดับแถวเปลี่ยน → ล้าง Error ระดับแถวทั้งหมดเพื่อไม่ให้ข้อความไปติดผิดแถว
             this.clearSkillErrors();
             this.isDirty = true;
         },
@@ -305,16 +703,16 @@ export function employerJobPostingForm({ mode, postingId = null, listUrl, create
             this.isDirty = true;
         },
 
-        /** คำอธิบายระดับที่เลือกของทักษะนั้น (level_descriptions จาก /public/skills) */
         levelDescription(item) {
-            return item.level_descriptions?.[String(item.required_level)] ?? '';
+            const key = String(item.required_level);
+
+            return item.level_descriptions?.[key] ?? DEFAULT_LEVEL_DESCRIPTIONS[key] ?? '';
         },
 
         levelLabel(level) {
             return SKILL_LEVEL_OPTIONS.find((option) => option.value === level)?.label ?? '';
         },
 
-        /** ข้อความ Error ทั้งหมดของแถวทักษะ (skills.{index}.*) */
         skillRowErrors(index) {
             const prefix = `skills.${index}`;
 
@@ -340,7 +738,6 @@ export function employerJobPostingForm({ mode, postingId = null, listUrl, create
             const sourceId = this.mode === 'edit' ? this.postingId : this.fromId;
 
             try {
-                // Master Data + ประกาศต้นทาง (edit / คัดลอก) โหลดขนานกัน
                 const [rolesResponse, skillsResponse, postingResponse] = await Promise.all([
                     fetchPublicJobRoles(),
                     fetchPublicSkills(),
@@ -350,9 +747,10 @@ export function employerJobPostingForm({ mode, postingId = null, listUrl, create
                 this.jobRoles = rolesResponse.data ?? [];
                 this.skillsCatalog = skillsResponse.data ?? [];
                 this.form = emptyForm();
+                this.jobRoleSelection = null;
+                this.jobRoleQuery = '';
                 this.selectedSkills = [];
                 this.errors = {};
-                this.unavailableJobRole = null;
 
                 if (postingResponse) {
                     this.fillFromPosting(postingResponse.data);
@@ -372,10 +770,23 @@ export function employerJobPostingForm({ mode, postingId = null, listUrl, create
             }
         },
 
-        /** เติมข้อมูลจากประกาศเดิม (โหมด edit) หรือประกาศต้นฉบับ (โหมดคัดลอก) */
+        /** หา level_descriptions จาก Catalog รองรับทั้ง ID ของรายการกลางและ ID ของคำพ้อง */
+        findSkillLevelDescriptions(skillId, canonicalName) {
+            for (const canonical of this.skillsCatalog) {
+                if (
+                    canonical.id === skillId ||
+                    (canonicalName && canonical.name === canonicalName) ||
+                    (canonical.keywords ?? []).some((kw) => kw.id === skillId)
+                ) {
+                    return canonical.level_descriptions ?? null;
+                }
+            }
+
+            return null;
+        },
+
         fillFromPosting(posting) {
             const isCopy = this.mode === 'create';
-            const catalogById = new Map(this.skillsCatalog.map((skill) => [skill.id, skill]));
             const removed = [];
 
             if (!isCopy) {
@@ -383,19 +794,30 @@ export function employerJobPostingForm({ mode, postingId = null, listUrl, create
             }
 
             // ตำแหน่งงาน
-            let jobRoleId = toInputString(posting.job_role?.id);
-            if (posting.job_role && posting.job_role.is_available === false) {
-                if (isCopy) {
+            if (posting.job_role) {
+                const roleAvailable = posting.job_role.is_available !== false;
+                if (isCopy && !roleAvailable) {
                     removed.push(`ตำแหน่งงาน "${posting.job_role.name}"`);
-                    jobRoleId = '';
                 } else {
-                    this.unavailableJobRole = posting.job_role;
+                    const canonicalName = posting.job_role.canonical_name ?? null;
+                    this.jobRoleSelection = {
+                        id: posting.job_role.id,
+                        name: posting.job_role.name,
+                        canonical_name: canonicalName,
+                        category_name: posting.job_role.category_name ?? null,
+                        is_keyword: Boolean(
+                            canonicalName && canonicalName !== posting.job_role.name
+                        ),
+                        is_mapped: posting.job_role.is_mapped !== false,
+                        is_available: roleAvailable,
+                        is_custom: false,
+                    };
+                    this.jobRoleQuery = posting.job_role.name;
                 }
             }
 
             this.form = {
                 title: posting.title ?? '',
-                job_role_id: jobRoleId,
                 employment_type: posting.employment_type?.value ?? '',
                 work_mode: posting.work_mode?.value ?? '',
                 positions: toInputString(posting.positions ?? 1),
@@ -403,11 +825,9 @@ export function employerJobPostingForm({ mode, postingId = null, listUrl, create
                 salary_min: toInputString(posting.salary_min),
                 salary_max: toInputString(posting.salary_max),
                 location: posting.location ?? '',
-                // โหมดคัดลอก: ล้างวันหมดเขตเสมอ ให้ผู้ใช้กำหนดใหม่
                 expires_at: isCopy ? '' : toDateInputValue(posting.expires_at),
             };
 
-            // ทักษะ (รวม level_descriptions จาก Master Data ตาม skill_id)
             const skills = [];
             (posting.skills ?? []).forEach((skill) => {
                 const isAvailable = skill.is_available !== false;
@@ -417,12 +837,19 @@ export function employerJobPostingForm({ mode, postingId = null, listUrl, create
                 }
 
                 skills.push({
+                    uid: `id-${skill.skill_id}`,
                     skill_id: skill.skill_id,
+                    skill_name: null,
                     name: skill.name,
+                    canonical_name: skill.canonical_name ?? null,
                     category_name: skill.category_name ?? '',
-                    level_descriptions: catalogById.get(skill.skill_id)?.level_descriptions ?? null,
+                    level_descriptions: this.findSkillLevelDescriptions(
+                        skill.skill_id,
+                        skill.canonical_name
+                    ),
                     required_level: skill.required_level?.value ?? DEFAULT_SKILL_LEVEL,
                     is_required: skill.is_required !== false,
+                    is_mapped: skill.is_mapped !== false,
                     is_available: isAvailable,
                 });
             });
@@ -439,10 +866,26 @@ export function employerJobPostingForm({ mode, postingId = null, listUrl, create
         // ---------------- บันทึก ----------------
 
         buildPayload(action) {
+            // หากผู้ใช้พิมพ์ค้างไว้ในช่องตำแหน่งงานโดยยังไม่ได้คลิกเลือกตัวเลือก ให้จับคู่อัตโนมัติหรือส่งเป็นคำใหม่
+            let rolePayload = { job_role_id: null };
+            if (this.jobRoleSelection) {
+                rolePayload =
+                    this.jobRoleSelection.id !== null
+                        ? { job_role_id: this.jobRoleSelection.id }
+                        : { job_role_name: this.jobRoleSelection.name };
+            } else if (this.trimmedJobRoleQuery) {
+                const exact = this.allJobRoleOptions.find(
+                    (opt) => opt.name.toLowerCase() === this.trimmedJobRoleQuery.toLowerCase()
+                );
+                rolePayload = exact
+                    ? { job_role_id: exact.id }
+                    : { job_role_name: this.trimmedJobRoleQuery };
+            }
+
             return {
                 action,
                 title: this.form.title.trim(),
-                job_role_id: toNumberOrNull(this.form.job_role_id),
+                ...rolePayload,
                 description: this.form.description,
                 employment_type: this.form.employment_type || null,
                 work_mode: this.form.work_mode || null,
@@ -451,38 +894,42 @@ export function employerJobPostingForm({ mode, postingId = null, listUrl, create
                 salary_min: toNumberOrNull(this.form.salary_min),
                 salary_max: toNumberOrNull(this.form.salary_max),
                 expires_at: this.form.expires_at || null,
-                skills: this.selectedSkills.map((item) => ({
-                    skill_id: item.skill_id,
-                    required_level: item.required_level,
-                    is_required: item.is_required,
-                })),
+                skills: this.selectedSkills.map((item) =>
+                    item.skill_id !== null
+                        ? {
+                              skill_id: item.skill_id,
+                              required_level: item.required_level,
+                              is_required: item.is_required,
+                          }
+                        : {
+                              skill_name: item.skill_name ?? item.name,
+                              required_level: item.required_level,
+                              is_required: item.is_required,
+                          }
+                ),
             };
         },
 
-        /** ปุ่มบันทึก/ส่ง: ถ้าแก้ไขประกาศที่เผยแพร่อยู่ ต้องยืนยันผ่าน Modal ก่อน */
+        /**
+         * ถ้าแก้ไขประกาศที่กำลังเผยแพร่ (approved) แล้วกดเปลี่ยนเป็นฉบับร่าง (save_draft)
+         * ให้เปิด Modal ยืนยันก่อนซ่อนประกาศจากหน้าเว็บ; ส่วนการกดเผยแพร่ประกาศงาน (submit) บันทึกได้ทันที
+         */
         requestSave(action) {
             if (this.saving || (action === 'submit' && !this.canSubmit)) {
                 return;
             }
 
-            if (this.isEditingApproved) {
-                this.pendingAction = action;
-                this.$refs.approvedConfirmDialog?.showModal();
-
+            if (this.isEditingApproved && action === 'save_draft') {
+                this.$refs.approvedDraftConfirmDialog?.showModal();
                 return;
             }
 
             this.save(action);
         },
 
-        confirmApprovedSave() {
-            const action = this.pendingAction;
-            this.$refs.approvedConfirmDialog?.close();
-            this.pendingAction = null;
-
-            if (action) {
-                this.save(action);
-            }
+        confirmApprovedDraftSave() {
+            this.$refs.approvedDraftConfirmDialog?.close();
+            this.save('save_draft');
         },
 
         async save(action) {
@@ -503,7 +950,6 @@ export function employerJobPostingForm({ mode, postingId = null, listUrl, create
                 this.isDirty = false;
                 setFlash({ message: response.message, variant: 'success' });
                 window.location.assign(listUrl);
-                // คง saving ไว้ระหว่างเปลี่ยนหน้า เพื่อไม่ให้กดซ้ำ
             } catch (error) {
                 this.saving = null;
                 this.handleSaveError(error);
@@ -527,7 +973,6 @@ export function employerJobPostingForm({ mode, postingId = null, listUrl, create
                 message: error?.message ?? 'ไม่สามารถบันทึกประกาศงานได้ กรุณาลองใหม่อีกครั้ง',
             });
 
-            // 409 = ประกาศถูกเปลี่ยนสถานะไปแล้ว (เช่น ปิดรับสมัคร) → โหลดข้อมูลล่าสุดเพื่อให้หน้าบล็อกตามสถานะจริง
             if (this.mode === 'edit' && error?.status === 409) {
                 this.load();
             }
@@ -537,13 +982,19 @@ export function employerJobPostingForm({ mode, postingId = null, listUrl, create
             const skillFields = this.selectedSkills.flatMap((_, index) => [
                 `skills.${index}`,
                 `skills.${index}.skill_id`,
+                `skills.${index}.skill_name`,
                 `skills.${index}.required_level`,
                 `skills.${index}.is_required`,
             ]);
             const order = [...BASE_FIELD_ORDER, ...skillFields];
             const firstKey = order.find((key) => this.errors[key]);
-            // Error ระดับแถวที่ไม่มีช่องเฉพาะ (skills.N / skills.N.skill_id) → โฟกัสที่แถวนั้น
-            const rowMatch = firstKey?.match(/^skills\.(\d+)(?:\.skill_id)?$/);
+
+            if (firstKey === 'job_role_id' || firstKey === 'job_role_name') {
+                document.getElementById('job_role_combobox')?.focus();
+                return;
+            }
+
+            const rowMatch = firstKey?.match(/^skills\.(\d+)(?:\.(?:skill_id|skill_name))?$/);
 
             focusFirstError(
                 rowMatch ? { [`skill-row-${rowMatch[1]}`]: true } : this.errors,

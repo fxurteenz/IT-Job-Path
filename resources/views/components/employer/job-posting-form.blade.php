@@ -1,7 +1,6 @@
 {{--
-    ฟอร์มกลางสร้าง / แก้ไข / คัดลอกประกาศงาน (docs/fe/employer-job-postings.md ข้อ 5.3)
+    ฟอร์มกลางสร้าง / แก้ไข / คัดลอกประกาศงาน (Post-Moderation + Accessible Combobox สำหรับตำแหน่งงานและทักษะ)
     ต้องอยู่ภายใน x-data="employerJobPostingForm(...)" ของหน้า create / edit
-    ครอบคลุม: loading, error, หน้าบล็อก (บริษัท rejected / ประกาศ closed), แถบแจ้งเตือน, ฟอร์ม 3 Section และ Modal ยืนยัน
 --}}
 @php
     $cardClasses = 'border-border bg-surface rounded-xl border p-5 shadow-sm sm:p-6';
@@ -34,8 +33,8 @@
         <p class="text-foreground font-semibold" x-text="errorMessage"></p>
         <div class="mt-2 flex flex-wrap items-center justify-center gap-3">
             <x-ui.button variant="outline" x-show="errorStatus !== 404" x-on:click="load()">
-                ลองใหม่</x-ui.button
-            >
+                ลองใหม่
+            </x-ui.button>
             <x-ui.button
                 variant="outline"
                 href="#"
@@ -48,7 +47,7 @@
         </div>
     </div>
 
-    {{-- บล็อก: บริษัทไม่ผ่านการอนุมัติ --}}
+    {{-- บล็อก: บริษัทถูกระงับการใช้งาน --}}
     <div
         x-show="pageState === 'ready' && blockedReason === 'company_rejected'"
         x-cloak
@@ -57,10 +56,10 @@
     >
         <x-ui.icon name="alert" class="text-danger size-8" />
         <p class="text-foreground font-semibold">ไม่สามารถสร้างหรือแก้ไขประกาศงานได้</p>
-        <p class="text-muted-foreground max-w-md text-sm">ข้อมูลบริษัทของคุณไม่ผ่านการอนุมัติ จึงดูและลบประกาศเดิมได้เท่านั้น</p>
+        <p class="text-muted-foreground max-w-md text-sm">บัญชีบริษัทของคุณถูกระงับการใช้งาน จึงดูและลบประกาศเดิมได้เท่านั้น</p>
         <x-ui.button variant="outline" href="#" x-bind:href="listUrl">
-            กลับหน้ารายการประกาศ</x-ui.button
-        >
+            กลับหน้ารายการประกาศ
+        </x-ui.button>
     </div>
 
     {{-- บล็อก: ประกาศปิดรับสมัครแล้ว (โหมดแก้ไข) --}}
@@ -115,7 +114,7 @@
             >
                 <x-ui.icon name="alert" class="text-danger mt-0.5 size-4" />
                 <div class="min-w-0">
-                    <p class="text-danger font-semibold">เหตุผลที่ผู้ดูแลระบบไม่อนุมัติ</p>
+                    <p class="text-danger font-semibold">เหตุผลที่ผู้ดูแลระบบถอดถอนประกาศ</p>
                     <p
                         class="text-foreground mt-1 break-words whitespace-pre-line"
                         x-text="original?.rejection_reason"
@@ -126,12 +125,16 @@
             <div
                 x-show="isEditingApproved"
                 role="status"
-                class="border-warning/35 bg-warning-soft flex items-start gap-3 rounded-lg border p-4 text-sm"
+                class="border-border bg-secondary/60 text-foreground flex items-start gap-3 rounded-lg border p-4 text-sm"
             >
-                <x-ui.icon name="alert" class="text-warning mt-0.5 size-4" />
+                <x-ui.icon name="check-circle" class="text-success mt-0.5 size-4" />
                 <div>
-                    <p class="text-foreground font-semibold">ประกาศนี้กำลังเผยแพร่อยู่</p>
-                    <p class="text-muted-foreground mt-1">เมื่อบันทึกการแก้ไข ประกาศจะถูกซ่อนจากหน้าเว็บไซต์ชั่วคราวเพื่อรอผู้ดูแลระบบตรวจสอบใหม่</p>
+                    <p class="font-semibold">ประกาศนี้กำลังเผยแพร่อยู่บนหน้าเว็บไซต์</p>
+                    <p class="text-muted-foreground mt-1">กด “เผยแพร่ประกาศงาน” เพื่ออัปเดตข้อมูลบนหน้าเว็บทันที หรือกด “บันทึกฉบับร่าง” หากต้องการซ่อนประกาศชั่วคราว</p>
+                    <p
+                        x-show="original?.is_counted_in_stats === false"
+                        class="text-muted-foreground mt-1"
+                    >หมายเหตุ: ประกาศนี้มีคำศัพท์ใหม่ที่อยู่ระหว่างรอผู้ดูแลระบบจัดหมวดเข้าสู่ข้อมูลสถิติ</p>
                 </div>
             </div>
 
@@ -167,39 +170,178 @@
                     />
                 </div>
 
-                <div class="sm:col-span-2">
-                    <x-ui.select
-                        id="job_role_id"
-                        label="กลุ่มตำแหน่งงาน"
-                        required
-                        hint="ใช้จัดกลุ่มสถิติความต้องการทักษะของตลาดแรงงาน"
-                        x-model="form.job_role_id"
-                        error-bind="errors.job_role_id"
+                {{-- Combobox พิมพ์ค้นหา/เพิ่มกลุ่มตำแหน่งงานใหม่ --}}
+                <div
+                    class="flex flex-col gap-1.5 sm:col-span-2"
+                    x-on:click.outside="jobRoleOpen && closeJobRoleListbox()"
+                >
+                    <label for="job_role_combobox" class="text-foreground text-sm font-medium">
+                        กลุ่มตำแหน่งงาน
+                        <span class="text-danger" aria-hidden="true">*</span>
+                    </label>
+
+                    <div class="relative">
+                        <x-ui.icon
+                            name="search"
+                            class="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2"
+                        />
+                        <input
+                            id="job_role_combobox"
+                            type="text"
+                            role="combobox"
+                            aria-autocomplete="list"
+                            aria-haspopup="listbox"
+                            aria-controls="job-role-listbox"
+                            aria-describedby="job_role-hint job_role-error"
+                            x-bind:aria-expanded="jobRoleOpen ? 'true' : 'false'"
+                            x-bind:aria-activedescendant="jobRoleActiveDescendant"
+                            x-bind:aria-invalid="
+                                jobRoleError || isUnavailableJobRoleSelected ? 'true' : null
+                            "
+                            x-model="jobRoleQuery"
+                            x-on:focus="openJobRoleListbox()"
+                            x-on:input="onJobRoleInput()"
+                            x-on:keydown="onJobRoleKeydown($event)"
+                            maxlength="255"
+                            autocomplete="off"
+                            placeholder="พิมพ์ค้นหาตำแหน่งงาน หรือพิมพ์ชื่อตำแหน่งงานใหม่…"
+                            class="border-input bg-surface text-foreground placeholder:text-muted-foreground focus-visible:outline-ring aria-[invalid=true]:border-danger min-h-12 w-full rounded-md border py-2.5 pr-10 pl-10 text-base focus-visible:outline-2 focus-visible:outline-offset-1"
+                        />
+                        <button
+                            type="button"
+                            x-show="jobRoleQuery.length > 0 || jobRoleSelection !== null"
+                            x-cloak
+                            x-on:click="clearJobRoleSelection()"
+                            aria-label="ล้างกลุ่มตำแหน่งงานที่เลือก"
+                            class="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-ring absolute top-1/2 right-2 inline-flex size-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md focus-visible:outline-2"
+                        >
+                            <x-ui.icon name="close" class="size-4" />
+                        </button>
+
+                        {{-- รายการตัวเลือกตำแหน่งงาน (Listbox) --}}
+                        <ul
+                            id="job-role-listbox"
+                            role="listbox"
+                            aria-label="ตัวเลือกกลุ่มตำแหน่งงาน"
+                            x-show="jobRoleOpen && jobRoleTotalItems > 0"
+                            x-cloak
+                            class="border-border bg-surface divide-border absolute z-30 mt-1 max-h-72 w-full divide-y overflow-y-auto rounded-lg border shadow-lg"
+                        >
+                            <template
+                                x-for="(opt, optIndex) in filteredJobRoleOptions"
+                                :key="opt.key"
+                            >
+                                <li
+                                    role="option"
+                                    x-bind:id="'job-role-opt-' + optIndex"
+                                    x-bind:aria-selected="
+                                        jobRoleSelection?.id === opt.id ? 'true' : 'false'
+                                    "
+                                    x-on:mouseenter="jobRoleActiveIndex = optIndex"
+                                    x-on:mousedown.prevent="selectJobRoleOption(opt)"
+                                    x-bind:class="
+                                        jobRoleActiveIndex === optIndex
+                                            ? 'bg-secondary text-secondary-foreground'
+                                            : 'text-foreground hover:bg-muted'
+                                    "
+                                    class="flex cursor-pointer items-center justify-between gap-3 px-3.5 py-2.5 text-sm"
+                                >
+                                    <div class="min-w-0">
+                                        <p
+                                            class="font-medium break-words"
+                                            x-text="opt.display_label"
+                                        ></p>
+                                        <p
+                                            class="text-muted-foreground text-xs"
+                                            x-show="opt.category_name"
+                                            x-text="opt.category_name"
+                                        ></p>
+                                    </div>
+                                    <x-ui.badge
+                                        variant="primary"
+                                        x-show="jobRoleSelection?.id === opt.id"
+                                    >
+                                        เลือกอยู่
+                                    </x-ui.badge>
+                                </li>
+                            </template>
+
+                            <template x-if="canCreateCustomJobRole">
+                                <li
+                                    id="job-role-opt-custom"
+                                    role="option"
+                                    aria-selected="false"
+                                    x-on:mouseenter="
+                                        jobRoleActiveIndex = filteredJobRoleOptions.length
+                                    "
+                                    x-on:mousedown.prevent="selectCustomJobRole()"
+                                    x-bind:class="
+                                        jobRoleActiveIndex === filteredJobRoleOptions.length
+                                            ? 'bg-secondary text-secondary-foreground'
+                                            : 'text-primary hover:bg-muted'
+                                    "
+                                    class="cursor-pointer px-3.5 py-3 text-sm font-medium"
+                                >
+                                    <span x-text="customJobRoleOptionLabel"></span>
+                                </li>
+                            </template>
+                        </ul>
+                    </div>
+
+                    {{-- สรุปค่าตำแหน่งงานที่เลือกอยู่ --}}
+                    <div
+                        x-show="jobRoleSelection !== null"
+                        x-cloak
+                        class="flex flex-wrap items-center gap-2 text-xs"
                     >
-                        <option value="">เลือกกลุ่มตำแหน่งงาน</option>
-                        <template x-if="unavailableJobRole">
-                            <option
-                                x-bind:value="String(unavailableJobRole.id)"
-                                x-bind:selected="isUnavailableJobRoleSelected"
-                                x-text="unavailableJobRole.name + ' (ปิดใช้งานแล้ว)'"
-                            ></option>
+                        <template
+                            x-if="
+                                jobRoleSelection &&
+                                jobRoleSelection.is_available &&
+                                jobRoleSelection.is_mapped
+                            "
+                        >
+                            <p class="text-muted-foreground">
+                                เลือกแล้ว:
+                                <span
+                                    class="text-foreground font-medium"
+                                    x-text="selectedJobRoleLabel"
+                                ></span>
+                            </p>
                         </template>
-                        <template x-for="group in jobRoleGroups" :key="group.label">
-                            <optgroup x-bind:label="group.label">
-                                <template x-for="role in group.roles" :key="role.id">
-                                    <option
-                                        x-bind:value="String(role.id)"
-                                        x-bind:selected="form.job_role_id === String(role.id)"
-                                        x-text="role.name"
-                                    ></option>
-                                </template>
-                            </optgroup>
+
+                        <template
+                            x-if="
+                                jobRoleSelection &&
+                                jobRoleSelection.is_available &&
+                                !jobRoleSelection.is_mapped
+                            "
+                        >
+                            <p class="text-muted-foreground flex flex-wrap items-center gap-1.5">
+                                <x-ui.badge variant="neutral">รายการใหม่</x-ui.badge>
+                                <span
+                                    class="text-foreground font-medium"
+                                    x-text="jobRoleSelection.name"
+                                ></span>
+                                <span>(ประกาศเผยแพร่ได้ทันที และรอผู้ดูแลจัดหมวดเข้าสถิติ)</span>
+                            </p>
                         </template>
-                    </x-ui.select>
+
+                        <template x-if="isUnavailableJobRoleSelected">
+                            <p class="text-danger font-medium">กลุ่มตำแหน่งงานนี้ถูกปิดใช้งานแล้ว กรุณาเลือกหรือพิมพ์กลุ่มตำแหน่งงานใหม่</p>
+                        </template>
+                    </div>
+
+                    <p id="job_role-hint" class="text-muted-foreground text-xs">เลือกจากรายการแนะนำ หรือพิมพ์ชื่อตำแหน่งงานใหม่หากยังไม่มีในระบบ</p>
+
                     <p
-                        x-show="isUnavailableJobRoleSelected"
-                        class="text-danger mt-1.5 text-xs font-medium"
-                    >กลุ่มตำแหน่งงานนี้ถูกปิดใช้งานแล้ว กรุณาเลือกกลุ่มใหม่</p>
+                        id="job_role-error"
+                        role="alert"
+                        class="text-danger text-xs font-medium"
+                        x-show="jobRoleError"
+                        x-text="jobRoleError"
+                        x-cloak
+                    ></p>
                 </div>
 
                 <x-ui.select
@@ -306,7 +448,10 @@
                     error-bind="errors.salary_max"
                 />
 
-                <p class="bg-muted text-foreground rounded-md px-3.5 py-2.5 text-sm sm:col-span-2" aria-live="polite">
+                <p
+                    class="bg-muted text-foreground rounded-md px-3.5 py-2.5 text-sm sm:col-span-2"
+                    aria-live="polite"
+                >
                     <span class="text-muted-foreground">แสดงบนประกาศเป็น:</span>
                     <span class="font-medium" x-text="salaryPreview"></span>
                 </p>
@@ -330,7 +475,7 @@
             </div>
         </section>
 
-        {{-- ===== Section 3: ทักษะที่ต้องการ (Skill Picker) ===== --}}
+        {{-- ===== Section 3: ทักษะที่ต้องการ (Skill Combobox) ===== --}}
         <section
             id="skills"
             tabindex="-1"
@@ -343,7 +488,7 @@
                     <h2 id="section-skills-heading" class="text-foreground text-lg font-semibold">
                         3. ทักษะที่ต้องการและระดับความเชี่ยวชาญ
                     </h2>
-                    <p class="text-muted-foreground mt-1 text-sm">ก่อนส่งขออนุมัติต้องมีอย่างน้อย 1 ทักษะ และเป็น “ทักษะจำเป็น” อย่างน้อย 1 รายการ</p>
+                    <p class="text-muted-foreground mt-1 text-sm">ก่อนเผยแพร่ประกาศงานต้องมีอย่างน้อย 1 ทักษะ และเป็น “ทักษะจำเป็น” อย่างน้อย 1 รายการ</p>
                 </div>
                 <p class="text-muted-foreground shrink-0 text-sm" aria-live="polite">
                     เลือกแล้ว
@@ -368,22 +513,35 @@
             ></p>
 
             <div class="grid gap-6 lg:grid-cols-5">
-                {{-- ค้นหาและเพิ่มทักษะ --}}
-                <div class="space-y-3 lg:col-span-2" data-dirty-ignore>
-                    <label for="skill-search" class="text-foreground text-sm font-medium"
-                        >ค้นหาทักษะ</label
-                    >
+                {{-- Combobox ค้นหาและพิมพ์เพิ่มทักษะ --}}
+                <div
+                    class="space-y-3 lg:col-span-2"
+                    data-dirty-ignore
+                    x-on:click.outside="skillListboxOpen = false"
+                >
+                    <label for="skill_combobox" class="text-foreground text-sm font-medium">
+                        ค้นหาหรือพิมพ์เพิ่มทักษะ
+                    </label>
                     <div class="relative">
                         <x-ui.icon
                             name="search"
                             class="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
                         />
                         <input
-                            id="skill-search"
-                            type="search"
+                            id="skill_combobox"
+                            type="text"
+                            role="combobox"
+                            aria-autocomplete="list"
+                            aria-haspopup="listbox"
+                            aria-controls="skill-listbox"
+                            x-bind:aria-expanded="skillListboxOpen ? 'true' : 'false'"
+                            x-bind:aria-activedescendant="skillActiveDescendant"
                             x-model="skillSearch"
-                            x-on:keydown.enter.prevent
-                            placeholder="พิมพ์ชื่อทักษะ"
+                            x-on:focus="skillListboxOpen = true"
+                            x-on:input="onSkillSearchInput()"
+                            x-on:keydown="onSkillKeydown($event)"
+                            maxlength="255"
+                            placeholder="พิมพ์ค้นหาทักษะ หรือพิมพ์ทักษะใหม่…"
                             autocomplete="off"
                             class="border-input bg-surface text-foreground placeholder:text-muted-foreground focus-visible:outline-ring min-h-11 w-full rounded-md border py-2 pr-3 pl-9 text-sm focus-visible:outline-2 focus-visible:outline-offset-1"
                         />
@@ -428,38 +586,74 @@
                     >เลือกครบ <span x-text="maxSkills"></span> ทักษะแล้ว ลบรายการเดิมก่อนเพิ่มทักษะใหม่</p>
 
                     <ul
+                        id="skill-listbox"
+                        role="listbox"
+                        aria-label="ตัวเลือกทักษะ"
                         class="border-border divide-border max-h-96 divide-y overflow-y-auto rounded-lg border"
                     >
-                        <template x-for="skill in filteredSkills" :key="skill.id">
-                            <li class="flex items-start justify-between gap-3 p-3">
+                        <template x-for="(opt, optIndex) in filteredSkillOptions" :key="opt.key">
+                            <li
+                                role="option"
+                                x-bind:id="'skill-opt-' + optIndex"
+                                x-bind:aria-selected="isSkillOptionSelected(opt) ? 'true' : 'false'"
+                                x-on:mouseenter="skillActiveIndex = optIndex"
+                                x-bind:class="
+                                    skillActiveIndex === optIndex && skillListboxOpen
+                                        ? 'bg-secondary/50'
+                                        : ''
+                                "
+                                class="flex items-start justify-between gap-3 p-3"
+                            >
                                 <div class="min-w-0">
                                     <p
-                                        class="text-foreground text-sm font-medium"
-                                        x-text="skill.name"
+                                        class="text-foreground text-sm font-medium break-words"
+                                        x-text="opt.display_label"
                                     ></p>
                                     <p
                                         class="text-muted-foreground text-xs"
-                                        x-text="skill.category?.name"
+                                        x-text="opt.category?.name"
                                     ></p>
                                 </div>
                                 <button
                                     type="button"
-                                    x-on:click="addSkill(skill)"
+                                    x-on:click="addSkillOption(opt)"
                                     x-bind:disabled="
-                                        isSkillSelected(skill.id) || isSkillLimitReached
+                                        isSkillOptionSelected(opt) || isSkillLimitReached
                                     "
-                                    x-bind:aria-label="
-                                        isSkillSelected(skill.id)
-                                            ? 'เลือกทักษะ ' + skill.name + ' แล้ว'
-                                            : 'เพิ่มทักษะ ' + skill.name
-                                    "
-                                    x-text="isSkillSelected(skill.id) ? 'เลือกแล้ว' : '+ เพิ่ม'"
+                                    x-bind:aria-label="skillOptionAriaLabel(opt)"
+                                    x-text="isSkillOptionSelected(opt) ? 'เลือกแล้ว' : '+ เพิ่ม'"
                                     class="border-border text-primary hover:bg-muted focus-visible:outline-ring min-h-8 shrink-0 cursor-pointer rounded-md border px-3 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                                 ></button>
                             </li>
                         </template>
+
+                        <template x-if="canCreateCustomSkill">
+                            <li
+                                id="skill-opt-custom"
+                                role="option"
+                                aria-selected="false"
+                                x-on:mouseenter="skillActiveIndex = filteredSkillOptions.length"
+                                class="p-3"
+                            >
+                                <button
+                                    type="button"
+                                    x-on:click="addCustomSkill()"
+                                    x-bind:disabled="
+                                        isSkillLimitReached ||
+                                        isCustomSkillAlreadyAdded(trimmedSkillSearch)
+                                    "
+                                    class="border-primary/40 bg-secondary/40 text-primary hover:bg-secondary focus-visible:outline-ring flex min-h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-md border px-3 py-2 text-left text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                                >
+                                    <span
+                                        class="break-words"
+                                        x-text="customSkillOptionLabel"
+                                    ></span>
+                                </button>
+                            </li>
+                        </template>
+
                         <li
-                            x-show="filteredSkills.length === 0"
+                            x-show="filteredSkillOptions.length === 0 && !canCreateCustomSkill"
                             class="text-muted-foreground p-6 text-center text-sm"
                         >
                             ไม่พบทักษะที่ตรงกับการค้นหา
@@ -472,10 +666,10 @@
                     <p
                         x-show="selectedSkills.length === 0"
                         class="border-border text-muted-foreground rounded-lg border border-dashed p-8 text-center text-sm"
-                    >ยังไม่ได้เลือกทักษะ — ค้นหาแล้วกด “+ เพิ่ม” จากรายการด้านซ้าย</p>
+                    >ยังไม่ได้เลือกทักษะ — พิมพ์ค้นหาแล้วกด “+ เพิ่ม” หรือพิมพ์คำใหม่จากด้านซ้าย</p>
 
                     <ol class="space-y-4">
-                        <template x-for="(item, index) in selectedSkills" :key="item.skill_id">
+                        <template x-for="(item, index) in selectedSkills" :key="item.uid">
                             <li
                                 x-bind:id="'skill-row-' + index"
                                 tabindex="-1"
@@ -487,19 +681,36 @@
                                 class="focus-visible:outline-ring space-y-4 rounded-lg border p-4 focus-visible:outline-2"
                             >
                                 <div class="flex items-start justify-between gap-3">
-                                    <div class="min-w-0">
-                                        <p class="text-foreground font-medium break-words">
-                                            <span x-text="item.name"></span>
+                                    <div class="min-w-0 space-y-1">
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <span
+                                                class="text-foreground font-medium break-words"
+                                                x-text="item.name"
+                                            ></span>
+                                            <x-ui.badge
+                                                variant="neutral"
+                                                x-show="item.is_available && !item.is_mapped"
+                                            >
+                                                รายการใหม่ · รอจัดหมวดเข้าสถิติ
+                                            </x-ui.badge>
                                             <x-ui.badge
                                                 variant="danger"
-                                                class="ml-1"
                                                 x-show="!item.is_available"
                                             >
                                                 ปิดใช้งานแล้ว
                                             </x-ui.badge>
-                                        </p>
+                                        </div>
                                         <p
                                             class="text-muted-foreground text-xs"
+                                            x-show="
+                                                item.canonical_name &&
+                                                item.canonical_name !== item.name
+                                            "
+                                            x-text="'จัดอยู่ในกลุ่ม ' + item.canonical_name"
+                                        ></p>
+                                        <p
+                                            class="text-muted-foreground text-xs"
+                                            x-show="item.category_name"
                                             x-text="item.category_name"
                                         ></p>
                                     </div>
@@ -536,7 +747,7 @@
                                                 <input
                                                     type="radio"
                                                     class="peer sr-only"
-                                                    x-bind:name="'level-' + item.skill_id"
+                                                    x-bind:name="'level-' + item.uid"
                                                     x-bind:value="level.value"
                                                     x-bind:checked="
                                                         item.required_level === level.value
@@ -561,9 +772,7 @@
                                     ></p>
                                     <p
                                         class="text-muted-foreground mt-1"
-                                        x-text="
-                                            levelDescription(item) || 'ไม่มีคำอธิบายระดับสำหรับทักษะนี้'
-                                        "
+                                        x-text="levelDescription(item)"
                                     ></p>
                                 </div>
 
@@ -579,7 +788,7 @@
                                             <input
                                                 type="radio"
                                                 class="peer sr-only"
-                                                x-bind:name="'required-' + item.skill_id"
+                                                x-bind:name="'required-' + item.uid"
                                                 x-bind:checked="item.is_required"
                                                 x-on:change="setSkillRequired(index, true)"
                                             />
@@ -593,7 +802,7 @@
                                             <input
                                                 type="radio"
                                                 class="peer sr-only"
-                                                x-bind:name="'required-' + item.skill_id"
+                                                x-bind:name="'required-' + item.uid"
                                                 x-bind:checked="!item.is_required"
                                                 x-on:change="setSkillRequired(index, false)"
                                             />
@@ -622,73 +831,57 @@
 
         {{-- ===== ปุ่มบันทึก ===== --}}
         <div
-            class="border-border flex flex-col-reverse gap-4 border-t pt-6 sm:flex-row sm:items-start sm:justify-between"
+            class="border-border flex flex-col-reverse gap-4 border-t pt-6 sm:flex-row sm:items-center sm:justify-between"
         >
             <x-ui.button variant="ghost" href="#" x-bind:href="listUrl">ยกเลิก</x-ui.button>
 
-            <div class="flex flex-col items-stretch gap-2 sm:items-end">
-                <div class="flex flex-col gap-3 sm:flex-row">
-                    <button
-                        type="submit"
-                        x-bind:disabled="saving !== null"
-                        x-bind:aria-busy="saving === 'save_draft' ? 'true' : null"
-                        class="border-border bg-surface text-foreground hover:bg-muted focus-visible:outline-ring inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md border px-4 py-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-50"
-                    >
-                        <span
-                            x-show="saving === 'save_draft'"
-                            x-cloak
-                            aria-hidden="true"
-                            class="size-4 shrink-0 animate-spin rounded-full border-2 border-current border-r-transparent"
-                        ></span>
-                        บันทึกฉบับร่าง
-                    </button>
-                    <button
-                        type="button"
-                        x-on:click="requestSave('submit')"
-                        x-bind:disabled="!canSubmit || saving !== null"
-                        x-bind:aria-busy="saving === 'submit' ? 'true' : null"
-                        x-bind:aria-describedby="!canSubmit ? 'submit-hint' : null"
-                        class="bg-primary text-primary-foreground hover:bg-primary-hover focus-visible:outline-ring inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md px-4 py-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-50"
-                    >
-                        <span
-                            x-show="saving === 'submit'"
-                            x-cloak
-                            aria-hidden="true"
-                            class="size-4 shrink-0 animate-spin rounded-full border-2 border-current border-r-transparent"
-                        ></span>
-                        ส่งขออนุมัติ
-                    </button>
-                </div>
-                <p
-                    id="submit-hint"
-                    x-show="!canSubmit"
-                    class="text-muted-foreground text-xs sm:text-right"
-                >ส่งขออนุมัติได้หลังบริษัทได้รับการอนุมัติจากผู้ดูแลระบบ — ระหว่างนี้บันทึกเป็นฉบับร่างไว้ก่อนได้</p>
+            <div class="flex flex-col gap-3 sm:flex-row">
+                <button
+                    type="submit"
+                    x-bind:disabled="saving !== null"
+                    x-bind:aria-busy="saving === 'save_draft' ? 'true' : null"
+                    class="border-border bg-surface text-foreground hover:bg-muted focus-visible:outline-ring inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md border px-4 py-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-50"
+                >
+                    <span
+                        x-show="saving === 'save_draft'"
+                        x-cloak
+                        aria-hidden="true"
+                        class="size-4 shrink-0 animate-spin rounded-full border-2 border-current border-r-transparent"
+                    ></span>
+                    บันทึกฉบับร่าง
+                </button>
+                <button
+                    type="button"
+                    x-on:click="requestSave('submit')"
+                    x-bind:disabled="!canSubmit || saving !== null"
+                    x-bind:aria-busy="saving === 'submit' ? 'true' : null"
+                    class="bg-primary text-primary-foreground hover:bg-primary-hover focus-visible:outline-ring inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md px-4 py-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-50"
+                >
+                    <span
+                        x-show="saving === 'submit'"
+                        x-cloak
+                        aria-hidden="true"
+                        class="size-4 shrink-0 animate-spin rounded-full border-2 border-current border-r-transparent"
+                    ></span>
+                    เผยแพร่ประกาศงาน
+                </button>
             </div>
         </div>
     </form>
 
-    {{-- Modal ยืนยันการแก้ไขประกาศที่เผยแพร่อยู่ (อยู่นอก <form> เพราะ Modal มี <form method="dialog"> ของตัวเอง) --}}
+    {{-- Modal ยืนยันเมื่อเปลี่ยนประกาศที่กำลังเผยแพร่กลับเป็นฉบับร่าง (อยู่นอก <form>) --}}
     <x-ui.modal
-        id="confirm-approved-edit"
-        title="ยืนยันการแก้ไขประกาศที่เผยแพร่อยู่"
-        x-ref="approvedConfirmDialog"
+        id="confirm-approved-draft"
+        title="เปลี่ยนประกาศที่เผยแพร่อยู่เป็นฉบับร่าง?"
+        x-ref="approvedDraftConfirmDialog"
     >
-        <p class="text-foreground">ประกาศจะถูกซ่อนจากหน้าเว็บไซต์ชั่วคราวเพื่อรอผู้ดูแลระบบตรวจสอบใหม่</p>
-        <p
-            class="text-muted-foreground mt-2 text-sm"
-            x-text="
-                pendingAction === 'submit'
-                    ? 'ประกาศจะถูกส่งเข้าคิวรอตรวจสอบ และกลับมาแสดงเมื่อได้รับการอนุมัติ'
-                    : 'ประกาศจะถูกเปลี่ยนเป็นฉบับร่าง และไม่แสดงต่อผู้หางานจนกว่าจะส่งขออนุมัติอีกครั้ง'
-            "
-        ></p>
+        <p class="text-foreground">ประกาศจะถูกซ่อนจากหน้าเว็บไซต์ชั่วคราว และจะไม่แสดงต่อผู้หางานจนกว่าคุณจะกดเผยแพร่ประกาศงานอีกครั้ง</p>
 
         <x-slot:footer>
-            <x-ui.button variant="outline" x-on:click="$refs.approvedConfirmDialog.close()">
-                ยกเลิก</x-ui.button
-            >
-            <x-ui.button x-on:click="confirmApprovedSave()">ยืนยันและบันทึก</x-ui.button>
+            <x-ui.button variant="outline" x-on:click="$refs.approvedDraftConfirmDialog.close()">
+                ยกเลิก
+            </x-ui.button>
+            <x-ui.button x-on:click="confirmApprovedDraftSave()"> ยืนยันบันทึกเป็นฉบับร่าง </x-ui.button>
         </x-slot:footer>
     </x-ui.modal>
 </div>

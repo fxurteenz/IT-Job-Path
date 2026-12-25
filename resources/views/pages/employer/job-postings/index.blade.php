@@ -1,12 +1,6 @@
 @php
     // Modal ยืนยันก่อนดำเนินการ (x-ref ของแต่ละอัน = "{action}Dialog" ตาม employerJobPostingList.js)
     $confirmDialogs = [
-        'withdraw' => [
-            'title' => 'ดึงประกาศกลับเป็นฉบับร่าง?',
-            'description' => 'ประกาศจะถูกถอนออกจากคิวรอตรวจสอบและกลับเป็นฉบับร่าง คุณสามารถแก้ไขแล้วส่งขออนุมัติใหม่ได้',
-            'confirm' => 'ดึงกลับเป็นฉบับร่าง',
-            'variant' => 'primary',
-        ],
         'close' => [
             'title' => 'ปิดรับสมัครประกาศนี้?',
             'description' => 'ประกาศจะไม่แสดงต่อผู้หางานอีก และไม่สามารถแก้ไขหรือเปิดใหม่ได้ (คัดลอกเป็นประกาศใหม่ได้)',
@@ -36,7 +30,7 @@
     >
         {{-- ส่วนหัว: คำอธิบาย + ปุ่มสร้างประกาศ (ซ่อนเมื่อบริษัทไม่ผ่านการอนุมัติ) --}}
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <p class="text-muted-foreground text-sm">จัดการประกาศงานทั้งหมดของบริษัท ติดตามสถานะการตรวจสอบ และปิดรับสมัครเมื่อได้ผู้สมัครแล้ว</p>
+            <p class="text-muted-foreground text-sm">จัดการประกาศงานทั้งหมดของบริษัท เผยแพร่ประกาศใหม่ และปิดรับสมัครเมื่อได้ผู้สมัครแล้ว</p>
             <template x-if="canCreate">
                 <x-ui.button :href="route('employer.job-postings.create')" class="shrink-0">
                     <x-ui.icon name="plus-circle" class="size-4" />
@@ -45,7 +39,7 @@
             </template>
         </div>
 
-        {{-- ตัวกรอง: ค้นหา + แท็บสถานะ 6 แท็บ (ตัวเลขจาก meta.status_counts) --}}
+        {{-- ตัวกรอง: ค้นหา + แท็บสถานะ 5 แท็บ (ตัวเลขจาก meta.status_counts) --}}
         <div class="space-y-4">
             <form role="search" x-on:submit.prevent="applySearch()" class="max-w-md">
                 <label for="job-posting-search" class="sr-only">ค้นหาประกาศงาน</label>
@@ -135,7 +129,7 @@
             {{-- Empty: บริษัทยังไม่มีประกาศเลย → CTA สร้างประกาศแรก --}}
             <div x-show="state === 'ready' && postings.length === 0 && !hasFilters" x-cloak>
                 <x-ui.empty-state title="ยังไม่มีประกาศงาน" icon="briefcase">
-                    เริ่มสร้างประกาศงานแรกของบริษัท แล้วส่งให้ผู้ดูแลระบบตรวจสอบก่อนเผยแพร่
+                    เริ่มสร้างประกาศงานแรกของบริษัทเพื่อเผยแพร่ให้นักศึกษาและผู้หางานเห็นได้ทันที
                     <x-slot:actions>
                         <template x-if="canCreate">
                             <x-ui.button :href="route('employer.job-postings.create')">
@@ -205,6 +199,16 @@
                                             x-text="posting.status.label"
                                         />
                                         <x-ui.badge
+                                            variant="neutral"
+                                            x-show="
+                                                posting.status.value === 'approved' &&
+                                                posting.is_counted_in_stats === false
+                                            "
+                                        >
+                                            <x-ui.icon name="tag" class="size-3.5" />
+                                            รอจัดหมวดคำใหม่เข้าสถิติ
+                                        </x-ui.badge>
+                                        <x-ui.badge
                                             variant="warning"
                                             x-show="posting.is_expired === true"
                                         >
@@ -251,6 +255,18 @@
                                     </div>
                                 </dl>
 
+                                {{-- แจ้งสถานะย่อยอย่างสุภาพเมื่อเผยแพร่แล้วแต่มีคำใหม่รอจัดหมวดเข้าสถิติ --}}
+                                <template
+                                    x-if="
+                                        posting.status.value === 'approved' &&
+                                        posting.is_counted_in_stats === false
+                                    "
+                                >
+                                    <p
+                                        class="border-border bg-muted/60 text-muted-foreground mt-4 rounded-lg border px-3.5 py-2.5 text-xs"
+                                    >ประกาศแสดงบนหน้าเว็บไซต์ตามปกติแล้ว และอยู่ระหว่างรอผู้ดูแลระบบจัดหมวดคำศัพท์ใหม่เข้าสู่ข้อมูลสถิติ</p>
+                                </template>
+
                                 {{-- เหตุผลที่ไม่อนุมัติ (เฉพาะสถานะ rejected) --}}
                                 <template
                                     x-if="
@@ -296,37 +312,19 @@
                                         <template x-if="actionsFor(posting).submit">
                                             <x-ui.button
                                                 size="sm"
-                                                x-bind:disabled="
-                                                    actionsFor(posting).submitDisabled ||
-                                                    submittingId !== null
-                                                "
+                                                x-bind:disabled="submittingId !== null"
                                                 x-bind:aria-busy="
                                                     submittingId === posting.id ? 'true' : null
-                                                "
-                                                x-bind:aria-describedby="
-                                                    actionsFor(posting).submitDisabled
-                                                        ? 'submit-hint-' + posting.id
-                                                        : null
                                                 "
                                                 x-on:click="submitPosting(posting)"
                                             >
                                                 <span
                                                     x-text="
                                                         submittingId === posting.id
-                                                            ? 'กำลังส่ง…'
-                                                            : 'ส่งขออนุมัติ'
+                                                            ? 'กำลังเผยแพร่…'
+                                                            : 'เผยแพร่ประกาศงาน'
                                                     "
                                                 ></span>
-                                            </x-ui.button>
-                                        </template>
-
-                                        <template x-if="actionsFor(posting).withdraw">
-                                            <x-ui.button
-                                                variant="outline"
-                                                size="sm"
-                                                x-on:click="openConfirm('withdraw', posting)"
-                                            >
-                                                ดึงกลับเป็นฉบับร่าง
                                             </x-ui.button>
                                         </template>
 
@@ -369,18 +367,6 @@
                                         </template>
                                     </div>
                                 </div>
-
-                                <template
-                                    x-if="
-                                        actionsFor(posting).submit &&
-                                        actionsFor(posting).submitDisabled
-                                    "
-                                >
-                                    <p
-                                        x-bind:id="'submit-hint-' + posting.id"
-                                        class="text-muted-foreground mt-2 text-xs sm:text-right"
-                                    >ส่งขออนุมัติได้หลังบริษัทได้รับการอนุมัติจากผู้ดูแลระบบ</p>
-                                </template>
                             </article>
                         </li>
                     </template>
@@ -427,7 +413,7 @@
             </div>
         </div>
 
-        {{-- Modal ยืนยัน (native <dialog>): ดึงกลับ / ปิดรับสมัคร / ลบ --}}
+        {{-- Modal ยืนยัน (native <dialog>): ปิดรับสมัคร / ลบ --}}
         @foreach ($confirmDialogs as $action => $dialog)
             <x-ui.modal
                 :id="'confirm-' . $action"

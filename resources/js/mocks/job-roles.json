@@ -11,6 +11,10 @@
           "name": "เทคโนโลยีสารสนเทศและดิจิทัล",
           "slug": "it-digital"
         },
+        "keywords": [
+          { "id": 32, "name": "API Developer" },
+          { "id": 31, "name": "Node.js Backend Developer" }
+        ],
         "total_approved_postings": 24
       },
       {
@@ -23,6 +27,7 @@
           "name": "บริหารธุรกิจ การเงิน และการบัญชี",
           "slug": "business-accounting"
         },
+        "keywords": [{ "id": 33, "name": "Accountant" }],
         "total_approved_postings": 15
       },
       {
@@ -35,6 +40,7 @@
           "name": "เทคโนโลยีสารสนเทศและดิจิทัล",
           "slug": "it-digital"
         },
+        "keywords": [{ "id": 34, "name": "Web UI Developer" }],
         "total_approved_postings": 11
       }
     ]
