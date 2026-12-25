@@ -3,11 +3,14 @@
 namespace Tests\Feature;
 
 use App\Actions\Analytics\RecalculateJobRoleStats;
+use App\Enums\ApprovalStatus;
 use App\Enums\JobPostingStatus;
+use App\Models\Company;
 use App\Models\JobPosting;
 use App\Models\JobRole;
 use App\Models\JobRoleMonthlyStat;
 use App\Models\JobRoleSkillMonthlyStat;
+use App\Models\Skill;
 use Database\Seeders\JobPostingSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -35,10 +38,23 @@ class JobPostingSeederTest extends TestCase
         $this->assertSame($firstRoleStatCount, JobRoleMonthlyStat::query()->count());
         $this->assertSame($firstSkillStatCount, JobRoleSkillMonthlyStat::query()->count());
 
-        // Non-counted statuses must exist for workflow testing but not be counted in stats.
+        // All seeded companies are active (Approved), and sample keywords + unmapped terms exist.
+        $this->assertSame(0, Company::query()->where('status', '!=', ApprovalStatus::Approved)->count());
+        $this->assertGreaterThan(0, Skill::query()->mappedKeyword()->count());
+        $this->assertGreaterThan(0, Skill::query()->unmapped()->count());
+        $this->assertGreaterThan(0, JobRole::query()->mappedKeyword()->count());
+        $this->assertGreaterThan(0, JobRole::query()->unmapped()->count());
+
+        // Non-counted postings (draft, rejected, and published posting with unmapped skill) must exist but not be counted in stats.
         $this->assertGreaterThan(0, JobPosting::query()->where('status', JobPostingStatus::Draft)->count());
-        $this->assertGreaterThan(0, JobPosting::query()->where('status', JobPostingStatus::Pending)->count());
+        $this->assertSame(0, JobPosting::query()->where('status', JobPostingStatus::Pending)->count());
         $this->assertGreaterThan(0, JobPosting::query()->where('status', JobPostingStatus::Rejected)->count());
+
+        $unmappedPublishedPosting = JobPosting::query()
+            ->where('title', 'Backend Developer (Laravel 13 Stack)')
+            ->firstOrFail();
+        $this->assertTrue(JobPosting::query()->published()->whereKey($unmappedPublishedPosting->id)->exists());
+        $this->assertFalse(JobPosting::query()->countedInStats()->whereKey($unmappedPublishedPosting->id)->exists());
 
         $countedTotal = JobPosting::query()->countedInStats()->count();
         $statsTotal = (int) JobRoleMonthlyStat::query()->sum('posting_count');

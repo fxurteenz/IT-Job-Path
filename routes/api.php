@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\Admin\StatsController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\Employer\JobPostingController;
 use App\Http\Controllers\Api\V1\Employer\JobPostingLifecycleController;
@@ -86,6 +87,15 @@ Route::prefix('v1')->group(function (): void {
         ->middleware(['auth:sanctum', 'role:admin'])
         ->name('api.v1.admin.')
         ->group(function (): void {
-            // ตัวอย่าง: Route::post('/stats/recalculate', RecalculateStatsController::class);
+            // =========================================================================
+            // [BE-1] Analytics & Post-Moderation (Stats, Companies, Job Postings)
+            // =========================================================================
+            Route::middleware(RequireSpaSession::class)->group(function (): void {
+                Route::post('/stats/recalculate', StatsController::class)->name('stats.recalculate');
+            });
+
+            // =========================================================================
+            // [BE-2] Overview & Master Data (Overview, Categories, Skills, Job Roles)
+            // =========================================================================
         });
 });

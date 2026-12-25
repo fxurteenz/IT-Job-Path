@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 #[Fillable([
     'skill_category_id',
+    'canonical_id',
     'name',
     'slug',
     'description',
@@ -49,6 +50,22 @@ class Skill extends Model
     }
 
     /**
+     * @return BelongsTo<self, $this>
+     */
+    public function canonical(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'canonical_id');
+    }
+
+    /**
+     * @return HasMany<self, $this>
+     */
+    public function keywords(): HasMany
+    {
+        return $this->hasMany(self::class, 'canonical_id');
+    }
+
+    /**
      * @return HasMany<SkillLevelDescription, $this>
      */
     public function levelDescriptions(): HasMany
@@ -78,7 +95,7 @@ class Skill extends Model
     public function jobPostings(): BelongsToMany
     {
         return $this->belongsToMany(JobPosting::class, 'job_posting_skill')
-            ->withPivot(['required_level', 'is_required'])
+            ->withPivot(['raw_skill_name', 'required_level', 'is_required'])
             ->withTimestamps();
     }
 
@@ -89,5 +106,49 @@ class Skill extends Model
     public function scopeApproved(Builder $query): Builder
     {
         return $query->where('status', ApprovalStatus::Approved);
+    }
+
+    /**
+     * Canonical master items only (`status = approved` and `canonical_id IS NULL`).
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeCanonical(Builder $query): Builder
+    {
+        return $query
+            ->where('status', ApprovalStatus::Approved)
+            ->whereNull('canonical_id');
+    }
+
+    /**
+     * Approved keyword/synonym items mapped to a canonical skill.
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeMappedKeyword(Builder $query): Builder
+    {
+        return $query
+            ->where('status', ApprovalStatus::Approved)
+            ->whereNotNull('canonical_id');
+    }
+
+    /**
+     * Newly typed terms awaiting Admin canonical grouping.
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeUnmapped(Builder $query): Builder
+    {
+        return $query
+            ->where('status', ApprovalStatus::Pending)
+            ->whereNull('canonical_id');
+    }
+
+    public function effectiveCanonicalId(): int
+    {
+        return (int) ($this->canonical_id ?? $this->id);
     }
 }

@@ -39,8 +39,8 @@ class JobPostingSeeder extends Seeder
             ->get()
             ->keyBy('slug');
 
-        $roles = JobRole::query()->approved()->get()->keyBy('slug');
-        $skills = Skill::query()->approved()->get()->keyBy('slug');
+        $roles = JobRole::query()->canonical()->get()->keyBy('slug');
+        $skills = Skill::query()->canonical()->get()->keyBy('slug');
 
         $roleConfigs = $this->roleConfigurations();
         $now = Carbon::now();
@@ -148,6 +148,12 @@ class JobPostingSeeder extends Seeder
             return;
         }
 
+        JobPosting::query()
+            ->where('title', 'Junior Data Analyst (รอแอดมินตรวจสอบ)')
+            ->forceDelete();
+
+        $allSkills = Skill::query()->get()->keyBy('slug');
+
         $nonCounted = [
             [
                 'company' => $techcorp,
@@ -155,19 +161,21 @@ class JobPostingSeeder extends Seeder
                 'title' => 'Backend Developer (ฉบับร่างรอเพิ่มเติมรายละเอียด)',
                 'status' => JobPostingStatus::Draft,
                 'submitted_at' => null,
+                'approved_at' => null,
                 'reviewed_by' => null,
                 'rejection_reason' => null,
                 'skills' => ['php-laravel' => 3, 'sql-relational-database' => 3],
             ],
             [
                 'company' => $fintech,
-                'role' => $dataRole,
-                'title' => 'Junior Data Analyst (รอแอดมินตรวจสอบ)',
-                'status' => JobPostingStatus::Pending,
+                'role' => $backendRole,
+                'title' => 'Backend Developer (Laravel 13 Stack)',
+                'status' => JobPostingStatus::Approved,
                 'submitted_at' => now()->subHours(6),
+                'approved_at' => now()->subHours(6),
                 'reviewed_by' => null,
                 'rejection_reason' => null,
-                'skills' => ['sql-relational-database' => 3, 'python-data-analysis' => 2],
+                'skills' => ['sql-relational-database' => 3, 'unmapped-laravel-13' => 3],
             ],
             [
                 'company' => $techcorp,
@@ -175,6 +183,7 @@ class JobPostingSeeder extends Seeder
                 'title' => 'Programmer (ข้อมูลไม่ครบถ้วน)',
                 'status' => JobPostingStatus::Rejected,
                 'submitted_at' => now()->subDays(3),
+                'approved_at' => null,
                 'reviewed_by' => $admin->id,
                 'rejection_reason' => 'กรุณาระบุรายละเอียดขอบเขตงานและทักษะที่ต้องการให้ชัดเจนยิ่งขึ้น',
                 'skills' => ['rest-api-design' => 2],
@@ -201,7 +210,7 @@ class JobPostingSeeder extends Seeder
                     'positions' => 1,
                     'status' => $item['status'],
                     'submitted_at' => $item['submitted_at'],
-                    'approved_at' => null,
+                    'approved_at' => $item['approved_at'],
                     'reviewed_by' => $item['reviewed_by'],
                     'rejection_reason' => $item['rejection_reason'],
                     'closed_at' => null,
@@ -211,9 +220,10 @@ class JobPostingSeeder extends Seeder
 
             $pivotData = [];
             foreach ($item['skills'] as $slug => $level) {
-                $skill = $skills->get($slug);
+                $skill = $allSkills->get($slug) ?? $skills->get($slug);
                 if ($skill) {
                     $pivotData[$skill->id] = [
+                        'raw_skill_name' => $skill->status === ApprovalStatus::Pending ? $skill->name : null,
                         'required_level' => $level,
                         'is_required' => true,
                     ];

@@ -11,7 +11,7 @@ final class ListApprovedSkills
     /** @return Collection<int, Skill> */
     public function execute(array $filters): Collection
     {
-        $skills = Skill::query()->approved()
+        $skills = Skill::query()->canonical()
             ->select('skills.*')
             ->join('skill_categories', 'skill_categories.id', '=', 'skills.skill_category_id')
             ->with(['category', 'levelDescriptions']);

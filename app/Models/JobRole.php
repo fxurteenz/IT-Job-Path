@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 #[Fillable([
     'job_role_category_id',
+    'canonical_id',
     'name',
     'slug',
     'description',
@@ -45,6 +46,22 @@ class JobRole extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(JobRoleCategory::class, 'job_role_category_id');
+    }
+
+    /**
+     * @return BelongsTo<self, $this>
+     */
+    public function canonical(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'canonical_id');
+    }
+
+    /**
+     * @return HasMany<self, $this>
+     */
+    public function keywords(): HasMany
+    {
+        return $this->hasMany(self::class, 'canonical_id');
     }
 
     /**
@@ -94,5 +111,49 @@ class JobRole extends Model
     public function scopeApproved(Builder $query): Builder
     {
         return $query->where('status', ApprovalStatus::Approved);
+    }
+
+    /**
+     * Canonical master items only (`status = approved` and `canonical_id IS NULL`).
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeCanonical(Builder $query): Builder
+    {
+        return $query
+            ->where('status', ApprovalStatus::Approved)
+            ->whereNull('canonical_id');
+    }
+
+    /**
+     * Approved keyword/synonym items mapped to a canonical job role.
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeMappedKeyword(Builder $query): Builder
+    {
+        return $query
+            ->where('status', ApprovalStatus::Approved)
+            ->whereNotNull('canonical_id');
+    }
+
+    /**
+     * Newly typed terms awaiting Admin canonical grouping.
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeUnmapped(Builder $query): Builder
+    {
+        return $query
+            ->where('status', ApprovalStatus::Pending)
+            ->whereNull('canonical_id');
+    }
+
+    public function effectiveCanonicalId(): int
+    {
+        return (int) ($this->canonical_id ?? $this->id);
     }
 }

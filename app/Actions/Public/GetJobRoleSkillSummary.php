@@ -31,7 +31,7 @@ final class GetJobRoleSkillSummary
     public function execute(string $slug, string $period = 'all'): array
     {
         $jobRole = JobRole::query()
-            ->approved()
+            ->canonical()
             ->where('slug', $slug)
             ->firstOrFail();
 
@@ -47,6 +47,7 @@ final class GetJobRoleSkillSummary
             ->join('skill_categories', 'skill_categories.id', '=', 'skills.skill_category_id')
             ->where('stats.job_role_id', $jobRole->id)
             ->where('skills.status', ApprovalStatus::Approved->value)
+            ->whereNull('skills.canonical_id')
             ->whereNull('skills.deleted_at');
 
         $this->applyPeriodFilter($skillStatsQuery, $period, 'stats.period');

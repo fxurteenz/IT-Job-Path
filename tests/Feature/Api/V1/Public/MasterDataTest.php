@@ -27,11 +27,20 @@ class MasterDataTest extends TestCase
         $roles->create(['name' => 'Backend Junior'])->delete();
         JobRole::factory()->create(['name' => 'Backend Engineer']);
 
+        $skill = Skill::factory()->create();
         $jobs = JobPosting::factory()->for($role);
-        $jobs->create();
+        $jobs->create()->skills()->attach($skill, ['required_level' => 3, 'is_required' => true]);
+        $jobs->approved()->create()->skills()->attach($skill, ['required_level' => 3, 'is_required' => true]);
+        $jobs->approved()->create(['status' => JobPostingStatus::Closed])
+            ->skills()->attach($skill, ['required_level' => 4, 'is_required' => true]);
+        $deletedJob = $jobs->approved()->create();
+        $deletedJob->skills()->attach($skill, ['required_level' => 3, 'is_required' => true]);
+        $deletedJob->delete();
+
+        // Approved posting with zero skills or an unmapped pending skill must not be counted.
         $jobs->approved()->create();
-        $jobs->approved()->create(['status' => JobPostingStatus::Closed]);
-        $jobs->approved()->create()->delete();
+        $unmappedSkill = Skill::factory()->pending()->create(['skill_category_id' => null]);
+        $jobs->approved()->create()->skills()->attach($unmappedSkill, ['required_level' => 3, 'is_required' => true]);
 
         $this->getJson('/api/v1/public/job-roles?category=it-digital&q=Backend')
             ->assertOk()->assertJsonCount(1, 'data')
