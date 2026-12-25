@@ -11,7 +11,7 @@ final class ListJobRoles
     /** @return Collection<int, JobRole> */
     public function execute(array $filters): Collection
     {
-        $roles = JobRole::query()->approved()->with('category')
+        $roles = JobRole::query()->canonical()->with('category')
             ->withCount([
                 'jobPostings as total_approved_postings' => fn (Builder $query) => $query->countedInStats(),
             ]);

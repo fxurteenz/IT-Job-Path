@@ -36,6 +36,7 @@ class DatabaseSeeder extends Seeder
         $this->seedCompaniesAndEmployers($admin);
         $this->seedJobRoles($admin);
         $this->seedSkills($admin);
+        $this->seedKeywordsAndUnmappedTerms($admin);
 
         $this->call(JobPostingSeeder::class);
     }
@@ -121,17 +122,19 @@ class DatabaseSeeder extends Seeder
                 'employer_name' => 'ฝ่ายบุคคล ล้านนา คลาวด์',
             ],
             [
-                'slug' => 'horizon-startup-pending',
+                'slug' => 'horizon-edtech-startup',
                 'name' => 'บริษัท ฮอไรซอน สตาร์ทอัพ จำกัด',
                 'tax_id' => '0105569000999',
-                'description' => 'บริษัทเทคโนโลยีเกิดใหม่ด้าน EdTech (อยู่ระหว่างรอตรวจสอบ)',
+                'description' => 'บริษัทเทคโนโลยีเกิดใหม่ด้าน EdTech และแพลตฟอร์มการเรียนรู้ออนไลน์',
                 'website' => 'https://horizon-edtech.example.com',
                 'contact_phone' => '02-777-8901',
-                'status' => ApprovalStatus::Pending,
+                'status' => ApprovalStatus::Approved,
                 'employer_email' => 'founder@horizon.local',
                 'employer_name' => 'ผู้ประสานงาน ฮอไรซอน',
             ],
         ];
+
+        Company::query()->where('slug', 'horizon-startup-pending')->delete();
 
         foreach ($companies as $data) {
             $isApproved = $data['status'] === ApprovalStatus::Approved;
@@ -657,5 +660,90 @@ class DatabaseSeeder extends Seeder
                 }
             }
         }
+    }
+
+    private function seedKeywordsAndUnmappedTerms(User $admin): void
+    {
+        $employer = User::query()->where('email', 'hr@techcorp.local')->first();
+
+        $backendRole = JobRole::query()->where('slug', 'backend-developer')->first();
+        if ($backendRole !== null) {
+            JobRole::query()->updateOrCreate(
+                ['slug' => 'nodejs-backend-developer'],
+                [
+                    'job_role_category_id' => null,
+                    'canonical_id' => $backendRole->id,
+                    'name' => 'Node.js Backend Developer',
+                    'description' => null,
+                    'status' => ApprovalStatus::Approved,
+                    'requested_by' => $employer?->id,
+                    'reviewed_by' => $admin->id,
+                    'reviewed_at' => now(),
+                ],
+            );
+        }
+
+        $sqlSkill = Skill::query()->where('slug', 'sql-relational-database')->first();
+        if ($sqlSkill !== null) {
+            Skill::query()->updateOrCreate(
+                ['slug' => 'sql-keyword'],
+                [
+                    'skill_category_id' => null,
+                    'canonical_id' => $sqlSkill->id,
+                    'name' => 'SQL',
+                    'description' => null,
+                    'status' => ApprovalStatus::Approved,
+                    'requested_by' => $employer?->id,
+                    'reviewed_by' => $admin->id,
+                    'reviewed_at' => now(),
+                ],
+            );
+        }
+
+        $restSkill = Skill::query()->where('slug', 'rest-api-design')->first();
+        if ($restSkill !== null) {
+            Skill::query()->updateOrCreate(
+                ['slug' => 'rest-api-keyword'],
+                [
+                    'skill_category_id' => null,
+                    'canonical_id' => $restSkill->id,
+                    'name' => 'REST API',
+                    'description' => null,
+                    'status' => ApprovalStatus::Approved,
+                    'requested_by' => $employer?->id,
+                    'reviewed_by' => $admin->id,
+                    'reviewed_at' => now(),
+                ],
+            );
+        }
+
+        // Unmapped terms awaiting Admin canonical grouping.
+        Skill::query()->updateOrCreate(
+            ['slug' => 'unmapped-laravel-13'],
+            [
+                'skill_category_id' => null,
+                'canonical_id' => null,
+                'name' => 'Laravel 13',
+                'description' => null,
+                'status' => ApprovalStatus::Pending,
+                'requested_by' => $employer?->id,
+                'reviewed_by' => null,
+                'reviewed_at' => null,
+            ],
+        );
+
+        JobRole::query()->updateOrCreate(
+            ['slug' => 'unmapped-ai-prompt-engineer'],
+            [
+                'job_role_category_id' => null,
+                'canonical_id' => null,
+                'name' => 'AI Prompt Engineer',
+                'description' => null,
+                'status' => ApprovalStatus::Pending,
+                'requested_by' => $employer?->id,
+                'reviewed_by' => null,
+                'reviewed_at' => null,
+            ],
+        );
     }
 }
