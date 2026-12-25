@@ -7,15 +7,17 @@ use App\Enums\JobPostingStatus;
 use App\Models\JobPosting;
 use App\Models\User;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 final class UpdateJobPosting
 {
+    public function __construct(private readonly ResolvePostingTerms $terms) {}
+
     /**
      * @param  array<string, mixed>  $data
-     * @return array{posting: JobPosting, was_approved: bool}
      */
-    public function execute(User $user, JobPosting|int|string $posting, array $data): array
+    public function execute(User $user, JobPosting|int|string $posting, array $data): JobPosting
     {
         $postingId = $posting instanceof JobPosting ? $posting->id : $posting;
         $isSubmit = ($data['action'] ?? null) === 'submit';
@@ -41,13 +43,16 @@ final class UpdateJobPosting
                 }
 
                 $wasApproved = $locked->status === JobPostingStatus::Approved;
-                $oldJobRoleId = (int) $locked->job_role_id;
+                $oldJobRoleId = $wasApproved && JobPosting::countedInStats()->whereKey($locked->id)->exists()
+                    ? $locked->job_role_id : null;
+                $terms = $this->terms->execute($user, $data, $locked);
 
                 $preserveRejectionReason = ! $isSubmit
                     && in_array($locked->status, [JobPostingStatus::Draft, JobPostingStatus::Rejected], true);
 
                 $locked->update([
-                    'job_role_id' => (int) $data['job_role_id'],
+                    'job_role_id' => $terms['job_role_id'],
+                    'raw_job_role_name' => $terms['raw_job_role_name'],
                     'title' => $data['title'],
                     'description' => $data['description'],
                     'employment_type' => $data['employment_type'],
@@ -56,49 +61,30 @@ final class UpdateJobPosting
                     'salary_min' => isset($data['salary_min']) ? (int) $data['salary_min'] : null,
                     'salary_max' => isset($data['salary_max']) ? (int) $data['salary_max'] : null,
                     'positions' => (int) $data['positions'],
-                    'status' => $isSubmit ? JobPostingStatus::Pending : JobPostingStatus::Draft,
+                    'status' => $isSubmit ? JobPostingStatus::Approved : JobPostingStatus::Draft,
                     'submitted_at' => $isSubmit ? now() : null,
-                    'approved_at' => null,
+                    'approved_at' => $isSubmit ? ($wasApproved ? $locked->approved_at : now()) : null,
                     'reviewed_by' => null,
                     'rejection_reason' => $preserveRejectionReason ? $locked->rejection_reason : null,
                     'closed_at' => null,
                     'expires_at' => $expiresAt,
                 ]);
 
-                $locked->skills()->sync($this->formatSkillPivot($data['skills'] ?? []));
+                $locked->skills()->sync($terms['pivot']);
 
-                return $locked->load([
-                    'jobRole' => fn ($role) => $role->withTrashed()->with('category'),
-                    'skills' => fn ($skills) => $skills->withTrashed()->with('category'),
-                ]);
+                return app(FindEmployerJobPosting::class)->execute($user, $locked->id);
             },
+            attempts: 3,
         );
 
-        if ($wasApproved && $oldJobRoleId !== null) {
-            defer(fn () => app(RecalculateJobRoleStats::class)->execute($oldJobRoleId));
+        if ($wasApproved || $isSubmit) {
+            Cache::forget('public_overview');
+            $newJobRoleId = $updatedPosting->is_counted_in_stats ? $updatedPosting->job_role_id : null;
+            foreach (array_unique(array_filter([$oldJobRoleId, $newJobRoleId])) as $roleId) {
+                defer(fn () => app(RecalculateJobRoleStats::class)->execute($roleId));
+            }
         }
 
-        return [
-            'posting' => $updatedPosting,
-            'was_approved' => $wasApproved,
-        ];
-    }
-
-    /**
-     * @param  array<int, array<string, mixed>>  $skills
-     * @return array<int, array{required_level: int, is_required: bool}>
-     */
-    private function formatSkillPivot(array $skills): array
-    {
-        $pivot = [];
-
-        foreach ($skills as $item) {
-            $pivot[(int) $item['skill_id']] = [
-                'required_level' => (int) $item['required_level'],
-                'is_required' => (bool) $item['is_required'],
-            ];
-        }
-
-        return $pivot;
+        return $updatedPosting;
     }
 }

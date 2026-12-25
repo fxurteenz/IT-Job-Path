@@ -27,12 +27,18 @@ final class ListEmployerJobPostings
         }
 
         $postings = $query
-            ->with(['jobRole' => fn ($role) => $role->withTrashed()->with('category')])
+            ->with(['jobRole' => fn ($role) => $role->withTrashed()->with(['category', 'canonical'])])
             ->withCount(['skills' => fn ($skills) => $skills->withTrashed()])
             ->latest('updated_at')
             ->latest('id')
             ->paginate((int) ($filters['per_page'] ?? 15), page: (int) ($filters['page'] ?? 1))
             ->appends($filters);
+
+        $counted = JobPosting::countedInStats()->whereKey($postings->getCollection()->modelKeys())
+            ->pluck('id')->flip();
+        foreach ($postings as $posting) {
+            $posting->is_counted_in_stats = $counted->has($posting->id);
+        }
 
         return ['postings' => $postings, 'status_counts' => $counts];
     }
@@ -44,6 +50,9 @@ final class ListEmployerJobPostings
 
         $counts = ['all' => (int) $totals->sum()];
         foreach (JobPostingStatus::cases() as $status) {
+            if ($status === JobPostingStatus::Pending) {
+                continue;
+            }
             $counts[$status->value] = (int) $totals->get($status->value, 0);
         }
 

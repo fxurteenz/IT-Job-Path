@@ -32,12 +32,15 @@ trait ValidatesJobPostingPayload
         return [
             'action' => ['required', 'string', Rule::in(['save_draft', 'submit'])],
             'title' => ['required', 'string', 'max:255'],
+            'job_role_name' => ['bail', 'nullable', 'required_without:job_role_id', 'prohibits:job_role_id', 'string', 'max:255'],
             'job_role_id' => [
                 'bail',
-                'required',
+                'nullable',
+                'required_without:job_role_name',
+                'prohibits:job_role_name',
                 'integer',
                 Rule::exists('job_roles', 'id')
-                    ->where('status', ApprovalStatus::Approved->value)
+                    ->whereIn('status', [ApprovalStatus::Approved->value, ApprovalStatus::Pending->value])
                     ->whereNull('deleted_at'),
             ],
             'description' => ['required', 'string', 'max:10000'],
@@ -51,13 +54,16 @@ trait ValidatesJobPostingPayload
                 ? ['bail', 'required', 'array', 'min:1', 'max:15']
                 : ['nullable', 'bail', 'array', 'max:15'],
             'skills.*' => ['bail', 'required', 'array'],
+            'skills.*.skill_name' => ['bail', 'nullable', 'required_without:skills.*.skill_id', 'prohibits:skills.*.skill_id', 'string', 'max:255'],
             'skills.*.skill_id' => [
                 'bail',
-                'required',
+                'nullable',
+                'required_without:skills.*.skill_name',
+                'prohibits:skills.*.skill_name',
                 'integer',
                 'distinct',
                 Rule::exists('skills', 'id')
-                    ->where('status', ApprovalStatus::Approved->value)
+                    ->whereIn('status', [ApprovalStatus::Approved->value, ApprovalStatus::Pending->value])
                     ->whereNull('deleted_at'),
             ],
             'skills.*.required_level' => ['bail', 'required', 'integer', Rule::enum(SkillLevel::class)],
@@ -86,7 +92,7 @@ trait ValidatesJobPostingPayload
             if (! $hasRequiredSkill) {
                 $validator->errors()->add(
                     'skills',
-                    'ต้องมีทักษะจำเป็นอย่างน้อย 1 รายการก่อนส่งตรวจสอบ',
+                    'ต้องมีทักษะจำเป็นอย่างน้อย 1 รายการก่อนเผยแพร่',
                 );
             }
         });
@@ -100,13 +106,18 @@ trait ValidatesJobPostingPayload
         return [
             'action.required' => 'กรุณาระบุการดำเนินการของประกาศงาน',
             'action.string' => 'รูปแบบการดำเนินการไม่ถูกต้อง',
-            'action.in' => 'การดำเนินการต้องเป็นบันทึกฉบับร่าง (save_draft) หรือส่งตรวจสอบ (submit) เท่านั้น',
+            'action.in' => 'การดำเนินการต้องเป็นบันทึกฉบับร่าง (save_draft) หรือเผยแพร่ (submit) เท่านั้น',
 
             'title.required' => 'กรุณากรอกชื่อตำแหน่งงาน',
             'title.string' => 'ชื่อตำแหน่งงานต้องเป็นข้อความ',
             'title.max' => 'ชื่อตำแหน่งงานต้องไม่เกิน 255 ตัวอักษร',
 
-            'job_role_id.required' => 'กรุณาเลือกกลุ่มตำแหน่งงาน',
+            'job_role_name.required_without' => 'กรุณาเลือกจากรายการหรือพิมพ์ชื่อ',
+            'job_role_name.string' => 'ชื่อต้องเป็นข้อความ',
+            'job_role_name.max' => 'ชื่อยาวได้ไม่เกิน 255 ตัวอักษร',
+            'job_role_name.prohibits' => 'กรุณาระบุชื่อหรือรหัสอย่างใดอย่างหนึ่ง',
+            'job_role_id.prohibits' => 'กรุณาระบุชื่อหรือรหัสอย่างใดอย่างหนึ่ง',
+            'job_role_id.required_without' => 'กรุณาเลือกกลุ่มตำแหน่งงาน',
             'job_role_id.integer' => 'รหัสกลุ่มตำแหน่งงานต้องเป็นจำนวนเต็ม',
             'job_role_id.exists' => 'กลุ่มตำแหน่งงานที่เลือกไม่ถูกต้องหรือยังไม่เปิดใช้งาน',
 
@@ -139,15 +150,20 @@ trait ValidatesJobPostingPayload
             'expires_at.date_format' => 'รูปแบบวันปิดรับสมัครต้องเป็น YYYY-MM-DD',
             'expires_at.after_or_equal' => 'วันปิดรับสมัครต้องเป็นวันนี้หรือวันในอนาคต',
 
-            'skills.required' => 'กรุณาระบุทักษะที่ต้องการอย่างน้อย 1 รายการก่อนส่งตรวจสอบ',
+            'skills.required' => 'กรุณาระบุทักษะที่ต้องการอย่างน้อย 1 รายการก่อนเผยแพร่',
             'skills.array' => 'ข้อมูลทักษะต้องอยู่ในรูปแบบรายการ',
-            'skills.min' => 'กรุณาระบุทักษะที่ต้องการอย่างน้อย 1 รายการก่อนส่งตรวจสอบ',
+            'skills.min' => 'กรุณาระบุทักษะที่ต้องการอย่างน้อย 1 รายการก่อนเผยแพร่',
             'skills.max' => 'สามารถระบุทักษะได้ไม่เกิน 15 รายการ',
 
             'skills.*.required' => 'ข้อมูลรายการทักษะไม่ถูกต้อง',
             'skills.*.array' => 'ข้อมูลรายการทักษะไม่ถูกต้อง',
 
-            'skills.*.skill_id.required' => 'กรุณาเลือกทักษะ',
+            'skills.*.skill_name.required_without' => 'กรุณาเลือกจากรายการหรือพิมพ์ชื่อ',
+            'skills.*.skill_name.string' => 'ชื่อต้องเป็นข้อความ',
+            'skills.*.skill_name.max' => 'ชื่อยาวได้ไม่เกิน 255 ตัวอักษร',
+            'skills.*.skill_name.prohibits' => 'กรุณาระบุชื่อหรือรหัสอย่างใดอย่างหนึ่ง',
+            'skills.*.skill_id.prohibits' => 'กรุณาระบุชื่อหรือรหัสอย่างใดอย่างหนึ่ง',
+            'skills.*.skill_id.required_without' => 'กรุณาเลือกทักษะ',
             'skills.*.skill_id.integer' => 'รหัสทักษะต้องเป็นจำนวนเต็ม',
             'skills.*.skill_id.distinct' => 'ไม่สามารถเลือกทักษะซ้ำกันในประกาศเดียวกันได้',
             'skills.*.skill_id.exists' => 'ทักษะที่เลือกไม่ถูกต้องหรือยังไม่เปิดใช้งาน',
@@ -163,10 +179,7 @@ trait ValidatesJobPostingPayload
 
     protected function failedAuthorization(): never
     {
-        $message = $this->user()?->company?->status === ApprovalStatus::Pending
-            && $this->input('action') === 'submit'
-                ? 'บริษัทของคุณอยู่ระหว่างรอการอนุมัติ จึงยังสามารถบันทึกเป็นฉบับร่างได้เท่านั้น'
-                : 'บริษัทของคุณไม่ได้รับสิทธิ์ให้ดำเนินการสร้างหรือแก้ไขประกาศงาน';
+        $message = 'บริษัทของคุณไม่ได้รับสิทธิ์ให้ดำเนินการสร้างหรือแก้ไขประกาศงาน';
 
         throw new AuthorizationException($message);
     }

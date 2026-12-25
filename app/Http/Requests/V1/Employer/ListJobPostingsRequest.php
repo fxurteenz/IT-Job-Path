@@ -17,7 +17,7 @@ final class ListJobPostingsRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'status' => ['nullable', Rule::enum(JobPostingStatus::class)],
+            'status' => ['nullable', Rule::enum(JobPostingStatus::class)->except([JobPostingStatus::Pending])],
             'q' => ['nullable', 'string'],
             'page' => ['sometimes', 'integer', 'min:1'],
             'per_page' => ['sometimes', 'integer', 'between:1,50'],

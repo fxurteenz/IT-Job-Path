@@ -29,7 +29,7 @@ class JobPostingLifecycleTest extends TestCase
         return $company;
     }
 
-    public function test_submit_withdraw_and_resubmit(): void
+    public function test_submit_publishes_immediately_and_withdraw_is_removed(): void
     {
         $job = JobPosting::factory()->for($this->employer())->create([
             'status' => JobPostingStatus::Rejected,
@@ -38,21 +38,19 @@ class JobPostingLifecycleTest extends TestCase
         $job->skills()->attach(Skill::factory()->create(), ['required_level' => 3, 'is_required' => true]);
         $url = self::URL.$job->id;
 
-        $this->postJson($url.'/submit')->assertOk()->assertJsonPath('data.status.value', 'pending');
+        $this->postJson($url.'/submit')->assertOk()->assertJsonPath('data.status.value', 'approved');
         $this->assertNull($job->refresh()->rejection_reason);
         $this->assertNotNull($job->submitted_at);
         $this->postJson($url.'/submit')->assertConflict()->assertJsonPath('code', 'CONFLICT');
-        $this->postJson($url.'/withdraw')->assertOk()->assertJsonPath('data.status.value', 'draft');
-        $this->assertNull($job->refresh()->submitted_at);
-        $this->postJson($url.'/submit')->assertOk();
-        $this->assertSame(JobPostingStatus::Pending, $job->refresh()->status);
+        $this->assertNotNull($job->approved_at);
+        $this->postJson($url.'/withdraw')->assertNotFound();
     }
 
     public function test_ownership_precedes_validation_and_status_checks(): void
     {
         $this->employer();
         $url = self::URL.JobPosting::factory()->create()->id;
-        foreach (['submit', 'withdraw', 'close'] as $action) {
+        foreach (['submit', 'close'] as $action) {
             $this->postJson($url.'/'.$action)->assertNotFound()->assertJsonPath('code', 'NOT_FOUND');
         }
         $this->deleteJson($url)->assertNotFound();
@@ -61,15 +59,14 @@ class JobPostingLifecycleTest extends TestCase
     public function test_company_permissions(): void
     {
         $job = JobPosting::factory()->for($this->employer(ApprovalStatus::Pending))
-            ->create(['status' => JobPostingStatus::Pending]);
+            ->create();
         $url = self::URL.$job->id;
-        $this->postJson($url.'/withdraw')->assertOk();
         $this->postJson($url.'/submit')->assertForbidden();
         $this->postJson($url.'/close')->assertForbidden();
 
         $job = JobPosting::factory()->for($this->employer(ApprovalStatus::Rejected))->create();
         $url = self::URL.$job->id;
-        foreach (['submit', 'withdraw', 'close'] as $action) {
+        foreach (['submit', 'close'] as $action) {
             $this->postJson($url.'/'.$action)->assertForbidden()->assertJsonPath('code', 'FORBIDDEN');
         }
         $this->mock(RecalculateJobRoleStats::class)->shouldNotReceive('execute');
@@ -99,7 +96,7 @@ class JobPostingLifecycleTest extends TestCase
                 $skills->first()->delete();
             }
             if ($case === 'disabled') {
-                $skills->first()->update(['status' => ApprovalStatus::Pending]);
+                $skills->first()->update(['status' => ApprovalStatus::Rejected]);
             }
         }
         if ($case === 'role') {
@@ -114,7 +111,6 @@ class JobPostingLifecycleTest extends TestCase
     {
         $jobs = JobPosting::factory()->for($this->employer());
         $this->postJson(self::URL.$jobs->create()->id.'/close')->assertConflict();
-        $this->postJson(self::URL.$jobs->approved()->create()->id.'/withdraw')->assertConflict();
         $closed = $jobs->create(['status' => JobPostingStatus::Closed]);
         $this->postJson(self::URL.$closed->id.'/submit')->assertConflict();
     }
@@ -122,6 +118,7 @@ class JobPostingLifecycleTest extends TestCase
     public function test_close_preserves_stats_until_deletion(): void
     {
         $job = JobPosting::factory()->for($this->employer())->approved()->create();
+        $job->skills()->attach(Skill::factory()->create(), ['required_level' => 3, 'is_required' => true]);
         $stats = $this->spy(RecalculateJobRoleStats::class);
         $url = self::URL.$job->id;
         $this->postJson($url.'/close')->assertOk()->assertJsonPath('data.status.value', 'closed');
@@ -133,9 +130,20 @@ class JobPostingLifecycleTest extends TestCase
         $stats->shouldHaveReceived('execute')->once()->with($job->job_role_id);
     }
 
+    public function test_pending_terms_allow_publication_without_statistics(): void
+    {
+        $job = JobPosting::factory()->for($this->employer())->create();
+        $job->skills()->attach(Skill::factory()->pending()->create(), ['required_level' => 3, 'is_required' => true]);
+        $this->mock(RecalculateJobRoleStats::class)->shouldNotReceive('execute');
+        $this->postJson(self::URL.$job->id.'/submit')->assertOk()
+            ->assertJsonPath('data.status.value', 'approved')
+            ->assertJsonPath('data.is_counted_in_stats', false);
+    }
+
     public function test_deleting_approved_job_recalculates_only_its_role(): void
     {
         $job = JobPosting::factory()->for($this->employer())->approved()->create();
+        $job->skills()->attach(Skill::factory()->create(), ['required_level' => 3, 'is_required' => true]);
         $this->mock(RecalculateJobRoleStats::class)->shouldReceive('execute')->once()->with($job->job_role_id);
         $this->deleteJson(self::URL.$job->id)->assertOk();
         $this->assertSoftDeleted($job);

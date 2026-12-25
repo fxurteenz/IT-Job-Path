@@ -5,6 +5,7 @@ namespace App\Actions\Employer;
 use App\Enums\JobPostingStatus;
 use App\Models\JobPosting;
 use App\Models\User;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
@@ -12,7 +13,7 @@ final class CloseJobPosting
 {
     public function execute(User $user, int|string $id): JobPosting
     {
-        return DB::transaction(function () use ($user, $id): JobPosting {
+        $posting = DB::transaction(function () use ($user, $id): JobPosting {
             $posting = JobPosting::query()
                 ->where('company_id', $user->company_id)
                 ->lockForUpdate()
@@ -31,5 +32,9 @@ final class CloseJobPosting
 
             return app(FindEmployerJobPosting::class)->execute($user, $posting->id);
         });
+
+        Cache::forget('public_overview');
+
+        return $posting;
     }
 }

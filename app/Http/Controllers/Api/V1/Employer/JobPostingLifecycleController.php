@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Api\V1\Employer;
 use App\Actions\Employer\CloseJobPosting;
 use App\Actions\Employer\DeleteJobPosting;
 use App\Actions\Employer\SubmitJobPosting;
-use App\Actions\Employer\WithdrawJobPosting;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\V1\Employer\EmployerJobPostingDetailResource;
 use App\Support\ApiResponse;
@@ -18,14 +17,7 @@ final class JobPostingLifecycleController extends Controller
     {
         $posting = $action->execute($request->user(), $jobPosting);
 
-        return ApiResponse::success(new EmployerJobPostingDetailResource($posting), 'ส่งประกาศงานเพื่อรอการตรวจสอบเรียบร้อยแล้ว');
-    }
-
-    public function withdraw(Request $request, WithdrawJobPosting $action, string $jobPosting): JsonResponse
-    {
-        $posting = $action->execute($request->user(), $jobPosting);
-
-        return ApiResponse::success(new EmployerJobPostingDetailResource($posting), 'ดึงประกาศงานกลับมาเป็นฉบับร่างเรียบร้อยแล้ว');
+        return ApiResponse::success(new EmployerJobPostingDetailResource($posting), 'เผยแพร่ประกาศงานเรียบร้อยแล้ว');
     }
 
     public function close(Request $request, CloseJobPosting $action, string $jobPosting): JsonResponse

@@ -70,9 +70,6 @@ Route::prefix('v1')->group(function (): void {
                     Route::post('/job-postings/{jobPosting}/submit', 'submit')
                         ->whereNumber('jobPosting')
                         ->name('job-postings.submit');
-                    Route::post('/job-postings/{jobPosting}/withdraw', 'withdraw')
-                        ->whereNumber('jobPosting')
-                        ->name('job-postings.withdraw');
                     Route::post('/job-postings/{jobPosting}/close', 'close')
                         ->whereNumber('jobPosting')
                         ->name('job-postings.close');
