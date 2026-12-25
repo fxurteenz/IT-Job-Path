@@ -29,7 +29,8 @@ class EmployerJobPostingSummaryResource extends JsonResource
             'salary_min' => $this->salary_min,
             'salary_max' => $this->salary_max,
             'positions' => $this->positions,
-            'skills_count' => $this->skills_count ?? $this->skills->count(),
+            'skills_count' => $this->skills->count(),
+            'unmapped_skills_count' => $this->skills->filter(fn (Skill $skill) => $this->mappedTerm($skill) === null)->count(),
             'status' => $this->status->toArray(),
             'is_counted_in_stats' => (bool) $this->is_counted_in_stats,
             'is_expired' => $this->expires_at?->isPast() ?? false,
@@ -43,18 +44,27 @@ class EmployerJobPostingSummaryResource extends JsonResource
         ];
     }
 
+    private function mappedTerm(JobRole|Skill $term): JobRole|Skill|null
+    {
+        if ($term->trashed() || $term->status !== ApprovalStatus::Approved) {
+            return null;
+        }
+
+        $canonical = $term->canonical_id === null ? $term : $term->canonical;
+
+        return $canonical?->status === ApprovalStatus::Approved ? $canonical : null;
+    }
+
     protected function termFields(JobRole|Skill $term, ?string $raw): array
     {
-        $canonical = $term->canonical_id === null ? $term : $term->canonical;
-        $mapped = ! $term->trashed() && $term->status === ApprovalStatus::Approved
-            && $canonical?->status === ApprovalStatus::Approved;
+        $canonical = $this->mappedTerm($term);
 
         return [
             'name' => $raw ?? $term->name,
-            'canonical_name' => $mapped ? $canonical->name : null,
+            'canonical_name' => $canonical?->name,
             'slug' => $term->slug,
-            'category_name' => $term->category?->name,
-            'is_mapped' => $mapped,
+            'category_name' => $canonical?->category?->name ?? $term->category?->name,
+            'is_mapped' => $canonical !== null,
             'is_available' => ! $term->trashed() && $term->status !== ApprovalStatus::Rejected,
         ];
     }

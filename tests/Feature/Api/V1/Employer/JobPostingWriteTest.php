@@ -65,7 +65,8 @@ class JobPostingWriteTest extends TestCase
         $this->actingAs($this->approvedEmployer());
         $role = JobRole::factory()->create();
         $canonical = Skill::factory()->create(['name' => 'JavaScript']);
-        $keyword = Skill::factory()->create(['name' => 'JS', 'canonical_id' => $canonical->id]);
+        $keyword = Skill::factory()->create(['name' => 'JS', 'canonical_id' => $canonical->id, 'skill_category_id' => null]);
+        $this->assertNotNull($canonical->category);
         $payload = $this->validPayload($role, [
             ['skill_name' => ' js ', 'required_level' => 3, 'is_required' => true],
         ], ['action' => 'submit']);
@@ -74,17 +75,37 @@ class JobPostingWriteTest extends TestCase
             ->assertJsonPath('data.skills.0.skill_id', $keyword->id)
             ->assertJsonPath('data.skills.0.name', 'js')
             ->assertJsonPath('data.skills.0.canonical_name', 'JavaScript')
+            ->assertJsonPath('data.skills.0.category_name', $canonical->category->name)
+            ->assertJsonPath('data.unmapped_skills_count', 0)
             ->assertJsonPath('data.skills.0.is_mapped', true)
             ->assertJsonPath('data.is_counted_in_stats', true)
             ->json('data.id');
         $this->assertDatabaseCount('skills', 2);
         $this->assertNotNull(JobPosting::findOrFail($id)->approved_at);
-        $this->getJson(self::URL)->assertOk()->assertJsonPath('data.0.is_counted_in_stats', true);
+        $this->getJson(self::URL)->assertOk()->assertJsonPath('data.0.is_counted_in_stats', true)
+            ->assertJsonPath('data.0.unmapped_skills_count', 0);
         $payload['skills'][0] = ['skill_id' => $keyword->id, 'required_level' => 4, 'is_required' => true];
-        $this->putJson(self::URL.'/'.$id, $payload)->assertOk()->assertJsonPath('data.skills.0.name', 'js');
+        $this->putJson(self::URL.'/'.$id, $payload)->assertOk()->assertJsonPath('data.skills.0.name', 'js')
+            ->assertJsonPath('data.unmapped_skills_count', 0);
         $payload['skills'][] = ['skill_name' => 'New Skill', 'required_level' => 2, 'is_required' => false];
-        $this->putJson(self::URL.'/'.$id, $payload)->assertOk()->assertJsonPath('data.is_counted_in_stats', false);
+        $this->putJson(self::URL.'/'.$id, $payload)->assertOk()->assertJsonPath('data.is_counted_in_stats', false)
+            ->assertJsonPath('data.unmapped_skills_count', 1);
+        $this->getJson(self::URL)->assertOk()->assertJsonPath('data.0.unmapped_skills_count', 1);
+        $this->getJson(self::URL.'/'.$id)->assertOk()->assertJsonPath('data.unmapped_skills_count', 1);
         $this->assertSame(0, (int) JobRoleMonthlyStat::where('job_role_id', $role->id)->sum('posting_count'));
+    }
+
+    public function test_role_keyword_uses_canonical_category_in_detail_and_list(): void
+    {
+        $this->actingAs($this->approvedEmployer());
+        $canonical = JobRole::factory()->create();
+        $role = JobRole::factory()->create(['canonical_id' => $canonical->id, 'job_role_category_id' => null]);
+        $category = $canonical->category->name;
+        $this->postJson(self::URL, $this->validPayload($role))->assertCreated()
+            ->assertJsonPath('data.job_role.category_name', $category)
+            ->assertJsonPath('data.unmapped_skills_count', 0);
+        $this->getJson(self::URL)->assertOk()
+            ->assertJsonPath('data.0.job_role.category_name', $category);
     }
 
     public function test_new_terms_are_reused_with_independent_raw_names(): void
@@ -95,6 +116,7 @@ class JobPostingWriteTest extends TestCase
             ['skill_name' => 'MySkill', 'required_level' => 3, 'is_required' => true],
         ], ['job_role_id' => null, 'job_role_name' => 'MyRole', 'action' => 'submit']);
         $first = $this->postJson(self::URL, $payload)->assertCreated()
+            ->assertJsonPath('data.unmapped_skills_count', 1)
             ->assertJsonPath('data.job_role.is_available', true)
             ->assertJsonPath('data.job_role.is_mapped', false)
             ->assertJsonPath('data.skills.0.canonical_name', null)

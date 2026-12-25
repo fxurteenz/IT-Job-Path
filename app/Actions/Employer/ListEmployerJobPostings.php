@@ -27,8 +27,10 @@ final class ListEmployerJobPostings
         }
 
         $postings = $query
-            ->with(['jobRole' => fn ($role) => $role->withTrashed()->with(['category', 'canonical'])])
-            ->withCount(['skills' => fn ($skills) => $skills->withTrashed()])
+            ->with([
+                'jobRole' => fn ($role) => $role->withTrashed()->with(['category', 'canonical.category']),
+                'skills' => fn ($skills) => $skills->withTrashed()->with(['category', 'canonical.category']),
+            ])
             ->latest('updated_at')
             ->latest('id')
             ->paginate((int) ($filters['per_page'] ?? 15), page: (int) ($filters['page'] ?? 1))

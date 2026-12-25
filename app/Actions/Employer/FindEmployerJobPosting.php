@@ -12,8 +12,8 @@ final class FindEmployerJobPosting
         $posting = JobPosting::query()
             ->where('company_id', $user->company_id)
             ->with([
-                'jobRole' => fn ($role) => $role->withTrashed()->with(['category', 'canonical']),
-                'skills' => fn ($skills) => $skills->withTrashed()->with(['category', 'canonical']),
+                'jobRole' => fn ($role) => $role->withTrashed()->with(['category', 'canonical.category']),
+                'skills' => fn ($skills) => $skills->withTrashed()->with(['category', 'canonical.category']),
             ])
             ->findOrFail($id);
 
