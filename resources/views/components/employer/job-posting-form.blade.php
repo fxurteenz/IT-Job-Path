@@ -144,7 +144,7 @@
                 class="border-warning/35 bg-warning-soft flex items-start gap-3 rounded-lg border p-4 text-sm"
             >
                 <x-ui.icon name="alert" class="text-warning mt-0.5 size-4" />
-                <p class="text-foreground">ข้อมูลบางรายการถูกผู้ดูแลระบบปิดใช้งานแล้ว กรุณาเปลี่ยนกลุ่มตำแหน่งงานหรือนำทักษะที่มีป้าย “ปิดใช้งานแล้ว” ออกก่อนบันทึก</p>
+                <p class="text-foreground">ข้อมูลบางรายการถูกผู้ดูแลระบบปิดใช้งานแล้ว กรุณาเปลี่ยนชื่อตำแหน่งงานหรือนำทักษะที่มีป้าย “ปิดใช้งานแล้ว” ออกก่อนบันทึก</p>
             </div>
         </div>
 
@@ -161,7 +161,7 @@
                 <div class="sm:col-span-2">
                     <x-ui.input
                         id="title"
-                        label="ชื่อตำแหน่งงาน"
+                        label="หัวข้อ"
                         required
                         maxlength="255"
                         placeholder="เช่น Junior Backend Developer (PHP/Laravel)"
@@ -176,7 +176,7 @@
                     x-on:click.outside="jobRoleOpen && closeJobRoleListbox()"
                 >
                     <label for="job_role_combobox" class="text-foreground text-sm font-medium">
-                        กลุ่มตำแหน่งงาน
+                        ชื่อตำแหน่งงาน
                         <span class="text-danger" aria-hidden="true">*</span>
                     </label>
 
@@ -212,7 +212,7 @@
                             x-show="jobRoleQuery.length > 0 || jobRoleSelection !== null"
                             x-cloak
                             x-on:click="clearJobRoleSelection()"
-                            aria-label="ล้างกลุ่มตำแหน่งงานที่เลือก"
+                            aria-label="ล้างชื่อตำแหน่งงานที่เลือก"
                             class="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-ring absolute top-1/2 right-2 inline-flex size-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md focus-visible:outline-2"
                         >
                             <x-ui.icon name="close" class="size-4" />
@@ -222,7 +222,7 @@
                         <ul
                             id="job-role-listbox"
                             role="listbox"
-                            aria-label="ตัวเลือกกลุ่มตำแหน่งงาน"
+                            aria-label="ตัวเลือกชื่อตำแหน่งงาน"
                             x-show="jobRoleOpen && jobRoleTotalItems > 0"
                             x-cloak
                             class="border-border bg-surface divide-border absolute z-30 mt-1 max-h-72 w-full divide-y overflow-y-auto rounded-lg border shadow-lg"
@@ -328,7 +328,7 @@
                         </template>
 
                         <template x-if="isUnavailableJobRoleSelected">
-                            <p class="text-danger font-medium">กลุ่มตำแหน่งงานนี้ถูกปิดใช้งานแล้ว กรุณาเลือกหรือพิมพ์กลุ่มตำแหน่งงานใหม่</p>
+                            <p class="text-danger font-medium">ชื่อตำแหน่งงานนี้ถูกปิดใช้งานแล้ว กรุณาเลือกหรือพิมพ์ชื่อตำแหน่งงานใหม่</p>
                         </template>
                     </div>
 
