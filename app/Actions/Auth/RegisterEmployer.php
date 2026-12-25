@@ -6,6 +6,7 @@ use App\Enums\ApprovalStatus;
 use App\Enums\UserRole;
 use App\Models\Company;
 use App\Models\User;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -21,7 +22,7 @@ final class RegisterEmployer
                 'contact_phone' => $data['contact_phone'],
                 'website' => $data['website'] ?? null,
                 'description' => $data['description'] ?? null,
-                'status' => ApprovalStatus::Pending,
+                'status' => ApprovalStatus::Approved,
             ]);
 
             $user = $company->users()->create([
@@ -30,6 +31,8 @@ final class RegisterEmployer
                 'password' => $data['password'],
                 'role' => UserRole::Employer,
             ]);
+
+            DB::afterCommit(fn () => Cache::forget('public_overview'));
 
             return $user->setRelation('company', $company);
         });
