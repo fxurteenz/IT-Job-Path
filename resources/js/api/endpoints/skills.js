@@ -21,7 +21,8 @@ async function mockSkills({ category, q } = {}) {
             (skill) =>
                 !keyword ||
                 skill.name.toLowerCase().includes(keyword) ||
-                (skill.description ?? '').toLowerCase().includes(keyword)
+                (skill.description ?? '').toLowerCase().includes(keyword) ||
+                (skill.keywords ?? []).some((kw) => kw.name.toLowerCase().includes(keyword))
         )
         .sort(
             (a, b) =>

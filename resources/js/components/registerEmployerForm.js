@@ -158,7 +158,7 @@ export function registerEmployerForm({ loginUrl = '/login' } = {}) {
                 setFlash({
                     message:
                         response?.message ??
-                        'ลงทะเบียนผู้ประกอบการเรียบร้อยแล้ว กรุณาเข้าสู่ระบบเพื่อติดตามสถานะการตรวจสอบข้อมูลบริษัท',
+                        'ลงทะเบียนผู้ประกอบการเรียบร้อยแล้ว กรุณาเข้าสู่ระบบเพื่อเริ่มลงประกาศรับสมัครงาน',
                     variant: 'success',
                 });
                 window.location.assign(loginUrl);

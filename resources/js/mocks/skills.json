@@ -11,12 +11,36 @@
         "slug": "software-development",
         "sort_order": 1
       },
+      "keywords": [{ "id": 41, "name": "REST API" }],
       "level_descriptions": {
         "1": "เข้าใจแนวคิด HTTP Methods, Status Codes และรูปแบบข้อมูล JSON พื้นฐาน",
         "2": "สร้าง CRUD Endpoint พื้นฐานตามโครงสร้างที่กำหนดได้",
         "3": "ออกแบบ REST API ที่มี Validation, Authentication, Pagination และจัดการ Error ได้ครบถ้วน",
         "4": "ออกแบบ API ขนาดใหญ่ รองรับ Versioning, Rate Limiting, Security และปรับจูนประสิทธิภาพได้",
         "5": "กำหนดมาตรฐานสถาปัตยกรรม API ระดับองค์กร และวางระบบเชื่อมต่อข้ามบริการซับซ้อนได้"
+      }
+    },
+    {
+      "id": 5,
+      "name": "JavaScript",
+      "slug": "javascript",
+      "description": "การพัฒนาโปรแกรมด้วยภาษา JavaScript ทั้งฝั่ง Frontend และ Backend",
+      "category": {
+        "id": 1,
+        "name": "การพัฒนาซอฟต์แวร์และระบบ",
+        "slug": "software-development",
+        "sort_order": 1
+      },
+      "keywords": [
+        { "id": 43, "name": "ECMAScript" },
+        { "id": 42, "name": "JS" }
+      ],
+      "level_descriptions": {
+        "1": "เข้าใจตัวแปร ชนิดข้อมูล ฟังก์ชัน และการจัดการ DOM เบื้องต้น",
+        "2": "เขียน ES Modules, Async/Await และเรียกใช้งาน REST API จากหน้าเว็บได้",
+        "3": "พัฒนา Interactive UI ที่จัดการ State, Accessibility และ Error Handling ได้ด้วยตนเอง",
+        "4": "ออกแบบสถาปัตยกรรม Frontend ซับซ้อน ปรับจูนประสิทธิภาพ และวางมาตรฐานโค้ดให้ทีมได้",
+        "5": "กำหนดทิศทางเทคโนโลยีและสร้างไลบรารีหรือโครงสร้างพื้นฐาน JavaScript ระดับองค์กรได้"
       }
     },
     {
@@ -30,6 +54,7 @@
         "slug": "software-development",
         "sort_order": 1
       },
+      "keywords": [{ "id": 46, "name": "Laravel" }],
       "level_descriptions": {
         "1": "เข้าใจไวยากรณ์ PHP พื้นฐาน และโครงสร้างโปรเจกต์ Laravel เบื้องต้น",
         "2": "สร้าง Route, Controller, Blade และ Eloquent Model ตามตัวอย่างได้",
@@ -49,6 +74,10 @@
         "slug": "software-development",
         "sort_order": 1
       },
+      "keywords": [
+        { "id": 45, "name": "MySQL" },
+        { "id": 44, "name": "SQL" }
+      ],
       "level_descriptions": {
         "1": "เข้าใจตาราง Primary/Foreign Key และเขียนคำสั่ง SELECT เบื้องต้นได้",
         "2": "เขียน JOIN, GROUP BY และสร้างตารางตามหลัก Normalization พื้นฐานได้",
@@ -68,6 +97,7 @@
         "slug": "accounting-finance",
         "sort_order": 3
       },
+      "keywords": [{ "id": 47, "name": "TFRS" }],
       "level_descriptions": {
         "1": "เข้าใจสมการบัญชี หมวดบัญชี และโครงสร้างงบการเงินพื้นฐาน",
         "2": "บันทึกรายการค้าประจำวันและกระทบยอดบัญชีเบื้องต้นได้",
@@ -87,6 +117,7 @@
         "slug": "soft-skills",
         "sort_order": 6
       },
+      "keywords": [],
       "level_descriptions": {
         "1": "สื่อสารเรื่องงานประจำวันกับเพื่อนร่วมทีมได้เมื่อได้รับคำแนะนำ",
         "2": "รายงานความคืบหน้าและขอความช่วยเหลือได้อย่างเหมาะสม",

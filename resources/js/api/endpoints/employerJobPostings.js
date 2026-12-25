@@ -14,13 +14,13 @@ import jobRolesMock from '../../mocks/job-roles.json';
 
 /*
  * สัญญา API: docs/api/employer-job-postings.md
- * ข้อตกลงฝั่ง FE: docs/fe/employer-job-postings.md ข้อ 2.1
  *
  * ============================== Mock mode (VITE_USE_MOCKS=true) ==============================
- * - ข้อมูลถูกเก็บใน sessionStorage: สร้าง/แก้ไข/เปลี่ยนสถานะ/ลบ แล้วเปลี่ยนหน้าข้อมูลยังอยู่
+ * - ข้อมูลถูกเก็บใน sessionStorage: สร้าง/แก้ไข/เผยแพร่/ปิดรับสมัคร/ลบ แล้วเปลี่ยนหน้าข้อมูลยังอยู่
  *   ล้างกลับเป็นค่าเริ่มต้นด้วย ?mock_reset=1 บน URL
- * - สถานะบริษัท: ?mock_company_status=pending|approved|rejected (ค่าเริ่มต้น approved — ดู mockUtils.js)
- * - จำลอง Error ตามกฎในสัญญา: 403 (สิทธิ์บริษัท), 404 (ไม่พบ), 409 (ผิดสถานะประกาศ), 422 (Validation)
+ * - สถานะบริษัท: ?mock_company_status=approved|rejected (ค่าเริ่มต้น approved — ดู mockUtils.js)
+ * - เผยแพร่ทันที (Post-Moderation): action="submit" และ POST /{id}/submit เปลี่ยนเป็น approved ทันที
+ * - รองรับ Combobox ทั้งเลือก id ที่มีอยู่ (ชื่อกลาง/คำพ้อง) และพิมพ์คำใหม่ (job_role_name / skill_name)
  * - ประกาศ #104 มีทักษะที่ถูกปิดใช้งาน (is_available: false) ไว้ทดสอบป้ายเตือนและโหมดคัดลอก
  * =============================================================================================
  */
@@ -54,29 +54,25 @@ export function getEmployerJobPosting(id) {
  * @returns {Promise<{ data: object, message: string }>} (201)
  */
 export function createEmployerJobPosting(payload) {
-    return apiClient.post(BASE_PATH, payload, { mock: () => mockCreate(payload) });
+    return apiClient.post(BASE_PATH, payload, {
+        redirectOn401: true,
+        mock: () => mockCreate(payload),
+    });
 }
 
 /** @returns {Promise<{ data: object, message: string }>} */
 export function updateEmployerJobPosting(id, payload) {
     return apiClient.put(`${BASE_PATH}/${encodeURIComponent(id)}`, payload, {
+        redirectOn401: true,
         mock: () => mockUpdate(id, payload),
     });
 }
 
-/** ปุ่มลัด: ส่งขออนุมัติ (draft / rejected → pending) */
+/** ปุ่มลัด: เผยแพร่ประกาศงานทันที (draft / rejected → approved) */
 export function submitEmployerJobPosting(id) {
     return apiClient.post(`${BASE_PATH}/${encodeURIComponent(id)}/submit`, undefined, {
         redirectOn401: true,
         mock: () => mockSubmit(id),
-    });
-}
-
-/** ปุ่มลัด: ดึงกลับเป็นฉบับร่าง (pending → draft) */
-export function withdrawEmployerJobPosting(id) {
-    return apiClient.post(`${BASE_PATH}/${encodeURIComponent(id)}/withdraw`, undefined, {
-        redirectOn401: true,
-        mock: () => mockWithdraw(id),
     });
 }
 
@@ -98,16 +94,30 @@ export function deleteEmployerJobPosting(id) {
 
 // ===================== Mock: ข้อมูลตั้งต้นและที่เก็บข้อมูล =====================
 
-const STORE_KEY = 'itjobpath:mock:employer-job-postings:v1';
+const STORE_KEY = 'itjobpath:mock:employer-job-postings:v2';
 
-/** ทักษะที่ "ถูก Admin ปิดใช้งานแล้ว" — ไม่มีใน skills.json (ใช้ทดสอบ is_available: false) */
+/** ทักษะที่ถูก Admin ปฏิเสธหรือปิดใช้งานแล้ว (is_available: false / พิมพ์ซ้ำติด 422) */
 const UNAVAILABLE_SKILLS = {
     99: {
+        id: 99,
         name: 'jQuery และ DOM Scripting',
         slug: 'jquery-dom-scripting',
         category_name: 'การพัฒนาซอฟต์แวร์และระบบ',
     },
 };
+
+const UNAVAILABLE_JOB_ROLES = {};
+
+/** คำใหม่ตั้งต้นที่อยู่ในคิว pending ฝั่ง Admin (ใช้ในประกาศ #101) */
+const SEED_CUSTOM_SKILLS = [
+    {
+        id: 105,
+        name: 'Laravel 13',
+        slug: 'skill-01jfw9k2x',
+    },
+];
+
+const SEED_CUSTOM_JOB_ROLES = [];
 
 /** รายละเอียด + ทักษะตั้งต้นของประกาศในรายการ (ยกเว้น #101 ที่ใช้ employer-job-posting-detail.json) */
 const SEED_DETAILS = {
@@ -155,8 +165,11 @@ const SEED_DETAILS = {
 
 let store = null;
 
-function seedPostings() {
-    return listMock.data.map((summary) => {
+function createSeedStore() {
+    const customSkills = structuredClone(SEED_CUSTOM_SKILLS);
+    const customJobRoles = structuredClone(SEED_CUSTOM_JOB_ROLES);
+
+    const postings = listMock.data.map((summary) => {
         if (summary.id === detailMock.data.id) {
             return structuredClone(detailMock.data);
         }
@@ -166,9 +179,11 @@ function seedPostings() {
         return {
             ...structuredClone(summary),
             description: seed.description,
-            skills: seed.skills.map(buildSkill),
+            skills: seed.skills.map((item) => buildSkillFromSeed(item, customSkills)),
         };
     });
+
+    return { postings, customSkills, customJobRoles };
 }
 
 function loadStore() {
@@ -180,9 +195,9 @@ function loadStore() {
 
     try {
         const saved = reset ? null : sessionStorage.getItem(STORE_KEY);
-        store = saved ? JSON.parse(saved) : { postings: seedPostings() };
+        store = saved ? JSON.parse(saved) : createSeedStore();
     } catch {
-        store = { postings: seedPostings() };
+        store = createSeedStore();
     }
 
     saveStore();
@@ -198,7 +213,7 @@ function saveStore() {
     }
 }
 
-// ===================== Mock: ตัวช่วยแปลงข้อมูล =====================
+// ===================== Mock: ตัวช่วยจับคู่รายการกลาง / คำพ้อง / คำใหม่ =====================
 
 const bangkokFormatter = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Bangkok',
@@ -243,38 +258,279 @@ function statusObject(value) {
     return { value, label: optionLabel(JOB_POSTING_STATUS_OPTIONS, value) };
 }
 
-function findApprovedSkill(skillId) {
-    return skillsMock.data.find((skill) => skill.id === skillId) ?? null;
+/**
+ * ค้นหา Skill จาก Catalog (ทั้งรายการกลางและคำพ้อง) + รายการคำใหม่ใน store
+ */
+function lookupSkillById(skillId, customSkills = loadStore().customSkills) {
+    for (const canonical of skillsMock.data) {
+        if (canonical.id === skillId) {
+            return {
+                skill_id: canonical.id,
+                canonical_key: canonical.id,
+                name: canonical.name,
+                canonical_name: canonical.name,
+                slug: canonical.slug,
+                category_name: canonical.category?.name ?? null,
+                is_mapped: true,
+                is_available: true,
+            };
+        }
+
+        const kw = (canonical.keywords ?? []).find((item) => item.id === skillId);
+        if (kw) {
+            return {
+                skill_id: kw.id,
+                canonical_key: canonical.id,
+                name: kw.name,
+                canonical_name: canonical.name,
+                slug: `skill-${kw.id}`,
+                category_name: canonical.category?.name ?? null,
+                is_mapped: true,
+                is_available: true,
+            };
+        }
+    }
+
+    const custom = customSkills.find((item) => item.id === skillId);
+    if (custom) {
+        return {
+            skill_id: custom.id,
+            canonical_key: custom.id,
+            name: custom.name,
+            canonical_name: null,
+            slug: custom.slug,
+            category_name: null,
+            is_mapped: false,
+            is_available: true,
+        };
+    }
+
+    const unavailable = UNAVAILABLE_SKILLS[skillId];
+    if (unavailable) {
+        return {
+            skill_id: unavailable.id,
+            canonical_key: unavailable.id,
+            name: unavailable.name,
+            canonical_name: null,
+            slug: unavailable.slug,
+            category_name: unavailable.category_name,
+            is_mapped: false,
+            is_available: false,
+        };
+    }
+
+    return null;
 }
 
-function findApprovedJobRole(jobRoleId) {
-    return jobRolesMock.list.data.find((role) => role.id === jobRoleId) ?? null;
+function lookupSkillByName(rawName, customSkills = loadStore().customSkills) {
+    const trimmed = String(rawName ?? '').trim();
+    const lower = trimmed.toLowerCase();
+
+    const unavailable = Object.values(UNAVAILABLE_SKILLS).find(
+        (item) => item.name.toLowerCase() === lower
+    );
+    if (unavailable) {
+        return { unavailable: true, rawName: trimmed };
+    }
+
+    for (const canonical of skillsMock.data) {
+        if (canonical.name.toLowerCase() === lower) {
+            return {
+                skill_id: canonical.id,
+                canonical_key: canonical.id,
+                name: trimmed,
+                canonical_name: canonical.name,
+                slug: canonical.slug,
+                category_name: canonical.category?.name ?? null,
+                is_mapped: true,
+                is_available: true,
+            };
+        }
+
+        const kw = (canonical.keywords ?? []).find((item) => item.name.toLowerCase() === lower);
+        if (kw) {
+            return {
+                skill_id: kw.id,
+                canonical_key: canonical.id,
+                name: trimmed,
+                canonical_name: canonical.name,
+                slug: `skill-${kw.id}`,
+                category_name: canonical.category?.name ?? null,
+                is_mapped: true,
+                is_available: true,
+            };
+        }
+    }
+
+    const existingCustom = customSkills.find((item) => item.name.toLowerCase() === lower);
+    if (existingCustom) {
+        return {
+            skill_id: existingCustom.id,
+            canonical_key: existingCustom.id,
+            name: trimmed,
+            canonical_name: null,
+            slug: existingCustom.slug,
+            category_name: null,
+            is_mapped: false,
+            is_available: true,
+        };
+    }
+
+    return { isNew: true, rawName: trimmed };
 }
 
-/** แปลง { skill_id, required_level, is_required } เป็นรูปแบบ skills[] ใน EmployerJobPostingDetail */
-function buildSkill({ skill_id, required_level, is_required }) {
-    const skill = findApprovedSkill(skill_id);
-    const unavailable = UNAVAILABLE_SKILLS[skill_id];
+function lookupJobRoleById(jobRoleId, customJobRoles = loadStore().customJobRoles) {
+    for (const canonical of jobRolesMock.list.data) {
+        if (canonical.id === jobRoleId) {
+            return {
+                id: canonical.id,
+                name: canonical.name,
+                canonical_name: canonical.name,
+                slug: canonical.slug,
+                category_name: canonical.category?.name ?? null,
+                is_mapped: true,
+                is_available: true,
+            };
+        }
+
+        const kw = (canonical.keywords ?? []).find((item) => item.id === jobRoleId);
+        if (kw) {
+            return {
+                id: kw.id,
+                name: kw.name,
+                canonical_name: canonical.name,
+                slug: `job-role-${kw.id}`,
+                category_name: canonical.category?.name ?? null,
+                is_mapped: true,
+                is_available: true,
+            };
+        }
+    }
+
+    const custom = customJobRoles.find((item) => item.id === jobRoleId);
+    if (custom) {
+        return {
+            id: custom.id,
+            name: custom.name,
+            canonical_name: null,
+            slug: custom.slug,
+            category_name: null,
+            is_mapped: false,
+            is_available: true,
+        };
+    }
+
+    const unavailable = UNAVAILABLE_JOB_ROLES[jobRoleId];
+    if (unavailable) {
+        return {
+            id: unavailable.id,
+            name: unavailable.name,
+            canonical_name: null,
+            slug: unavailable.slug,
+            category_name: unavailable.category_name,
+            is_mapped: false,
+            is_available: false,
+        };
+    }
+
+    return null;
+}
+
+function lookupJobRoleByName(rawName, customJobRoles = loadStore().customJobRoles) {
+    const trimmed = String(rawName ?? '').trim();
+    const lower = trimmed.toLowerCase();
+
+    const unavailable = Object.values(UNAVAILABLE_JOB_ROLES).find(
+        (item) => item.name.toLowerCase() === lower
+    );
+    if (unavailable) {
+        return { unavailable: true, rawName: trimmed };
+    }
+
+    for (const canonical of jobRolesMock.list.data) {
+        if (canonical.name.toLowerCase() === lower) {
+            return {
+                id: canonical.id,
+                name: trimmed,
+                canonical_name: canonical.name,
+                slug: canonical.slug,
+                category_name: canonical.category?.name ?? null,
+                is_mapped: true,
+                is_available: true,
+            };
+        }
+
+        const kw = (canonical.keywords ?? []).find((item) => item.name.toLowerCase() === lower);
+        if (kw) {
+            return {
+                id: kw.id,
+                name: trimmed,
+                canonical_name: canonical.name,
+                slug: `job-role-${kw.id}`,
+                category_name: canonical.category?.name ?? null,
+                is_mapped: true,
+                is_available: true,
+            };
+        }
+    }
+
+    const existingCustom = customJobRoles.find((item) => item.name.toLowerCase() === lower);
+    if (existingCustom) {
+        return {
+            id: existingCustom.id,
+            name: trimmed,
+            canonical_name: null,
+            slug: existingCustom.slug,
+            category_name: null,
+            is_mapped: false,
+            is_available: true,
+        };
+    }
+
+    return { isNew: true, rawName: trimmed };
+}
+
+function buildSkillFromSeed({ skill_id, required_level, is_required }, customSkills) {
+    const info = lookupSkillById(skill_id, customSkills);
 
     return {
         skill_id,
-        name: skill?.name ?? unavailable?.name ?? `ทักษะ #${skill_id}`,
-        slug: skill?.slug ?? unavailable?.slug ?? `skill-${skill_id}`,
-        category_name: skill?.category.name ?? unavailable?.category_name ?? null,
+        name: info?.name ?? `ทักษะ #${skill_id}`,
+        canonical_name: info?.canonical_name ?? null,
+        slug: info?.slug ?? `skill-${skill_id}`,
+        category_name: info?.category_name ?? null,
         required_level: {
             value: required_level,
             label: optionLabel(SKILL_LEVEL_OPTIONS, required_level),
         },
         is_required,
-        is_available: skill !== null,
+        is_mapped: info?.is_mapped ?? false,
+        is_available: info?.is_available ?? false,
     };
 }
 
-/** คำนวณ is_expired ใหม่ทุกครั้งที่อ่าน (เทียบกับเวลาปัจจุบันจริง) */
+/** คำนวณ is_expired, unmapped_skills_count และ is_counted_in_stats ใหม่ทุกครั้งที่อ่าน */
 function withComputed(posting) {
+    const copy = structuredClone(posting);
+    const skills = copy.skills ?? [];
+    const unmappedSkillsCount = skills.filter(
+        (item) => item.is_available !== false && item.is_mapped === false
+    ).length;
+
+    const statusEligible =
+        ['approved', 'closed'].includes(copy.status?.value) && copy.approved_at !== null;
+    const companyEligible = mockCompanyStatus() === 'approved';
+    const roleMapped = copy.job_role?.is_available !== false && copy.job_role?.is_mapped === true;
+    const allSkillsMapped =
+        skills.length > 0 &&
+        skills.every((item) => item.is_available !== false && item.is_mapped === true);
+
     return {
-        ...structuredClone(posting),
-        is_expired: posting.expires_at !== null && Date.parse(posting.expires_at) < Date.now(),
+        ...copy,
+        skills_count: skills.length,
+        unmapped_skills_count: unmappedSkillsCount,
+        is_counted_in_stats: statusEligible && companyEligible && roleMapped && allSkillsMapped,
+        is_expired: copy.expires_at !== null && Date.parse(copy.expires_at) < Date.now(),
     };
 }
 
@@ -295,25 +551,19 @@ function findPostingOrFail(id) {
 
 // ===================== Mock: สิทธิ์ตามสถานะบริษัท (403) =====================
 
-function assertCanModify(action) {
-    const companyStatus = mockCompanyStatus();
-
-    if (companyStatus === 'rejected') {
-        throw mockError(403, 'FORBIDDEN', 'บริษัทของคุณไม่ผ่านการอนุมัติ จึงไม่สามารถสร้างหรือแก้ไขประกาศงานได้');
-    }
-
-    if (companyStatus === 'pending' && action === 'submit') {
+function assertCanModify() {
+    if (mockCompanyStatus() === 'rejected') {
         throw mockError(
             403,
             'FORBIDDEN',
-            'บริษัทของคุณอยู่ระหว่างรอการตรวจสอบ จึงยังไม่สามารถส่งประกาศงานเพื่อขออนุมัติได้'
+            'บริษัทของคุณถูกระงับการใช้งาน จึงไม่สามารถสร้างหรือแก้ไขประกาศงานได้'
         );
     }
 }
 
 // ===================== Mock: Validation (422) ตามตารางฟิลด์ในสัญญาข้อ 3 =====================
 
-const STRING_LIMITS = { title: 255, location: 255, description: 10000 };
+const STRING_LIMITS = { title: 255, location: 255, description: 10000, termName: 255 };
 
 function validatePayload(payload, { existing = null } = {}) {
     const errors = {};
@@ -334,14 +584,38 @@ function validatePayload(payload, { existing = null } = {}) {
         add('title', 'ชื่อตำแหน่งงานต้องไม่เกิน 255 ตัวอักษร');
     }
 
-    if (
-        payload.job_role_id === null ||
-        payload.job_role_id === undefined ||
-        payload.job_role_id === ''
-    ) {
-        add('job_role_id', 'กรุณาเลือกกลุ่มตำแหน่งงาน');
-    } else if (!isInt(payload.job_role_id) || !findApprovedJobRole(payload.job_role_id)) {
-        add('job_role_id', 'กลุ่มตำแหน่งงานที่เลือกไม่พร้อมใช้งาน กรุณาเลือกใหม่');
+    // ตำแหน่งงาน: ต้องส่งอย่างใดอย่างหนึ่งระหว่าง job_role_id หรือ job_role_name
+    const hasRoleId =
+        payload.job_role_id !== null &&
+        payload.job_role_id !== undefined &&
+        payload.job_role_id !== '';
+    const hasRoleName =
+        payload.job_role_name !== null &&
+        payload.job_role_name !== undefined &&
+        String(payload.job_role_name).trim() !== '';
+
+    if (hasRoleId && hasRoleName) {
+        add('job_role_name', 'กรุณาระบุรหัสตำแหน่งงานหรือพิมพ์ชื่อตำแหน่งงานใหม่เพียงอย่างเดียว');
+    } else if (!hasRoleId && !hasRoleName) {
+        add('job_role_id', 'กรุณาเลือกหรือระบุกลุ่มตำแหน่งงาน');
+    } else if (hasRoleId) {
+        const roleInfo = isInt(payload.job_role_id) ? lookupJobRoleById(payload.job_role_id) : null;
+        if (!roleInfo || !roleInfo.is_available) {
+            add('job_role_id', 'กลุ่มตำแหน่งงานที่เลือกไม่พร้อมใช้งาน กรุณาเลือกใหม่');
+        }
+    } else {
+        const roleName = String(payload.job_role_name).trim();
+        if (roleName.length > STRING_LIMITS.termName) {
+            add('job_role_name', 'ชื่อกลุ่มตำแหน่งงานต้องไม่เกิน 255 ตัวอักษร');
+        } else {
+            const matched = lookupJobRoleByName(roleName);
+            if (matched.unavailable) {
+                add(
+                    'job_role_name',
+                    `คำว่า '${roleName}' ไม่อนุญาตให้ใช้งานหรือถูกปิดใช้งานแล้ว กรุณาระบุคำอื่น`
+                );
+            }
+        }
     }
 
     if (!String(payload.description ?? '').trim()) {
@@ -402,23 +676,63 @@ function validatePayload(payload, { existing = null } = {}) {
         }
 
         if (isSubmit && skills.length === 0) {
-            add('skills', 'กรุณาเลือกทักษะที่ต้องการอย่างน้อย 1 รายการก่อนส่งขออนุมัติ');
+            add('skills', 'กรุณาเลือกทักษะที่ต้องการอย่างน้อย 1 รายการก่อนเผยแพร่ประกาศงาน');
         } else if (isSubmit && !skills.some((skill) => skill?.is_required === true)) {
-            add('skills', 'กรุณากำหนดทักษะจำเป็นอย่างน้อย 1 รายการก่อนส่งขออนุมัติ');
+            add('skills', 'กรุณากำหนดทักษะจำเป็นอย่างน้อย 1 รายการก่อนเผยแพร่ประกาศงาน');
         }
 
-        const seen = new Set();
+        const seenSkillIds = new Set();
+        const seenNewNames = new Set();
+
         skills.forEach((skill, index) => {
             const prefix = `skills.${index}`;
+            const hasId =
+                skill?.skill_id !== null && skill?.skill_id !== undefined && skill?.skill_id !== '';
+            const hasName =
+                skill?.skill_name !== null &&
+                skill?.skill_name !== undefined &&
+                String(skill?.skill_name).trim() !== '';
 
-            if (!isInt(skill?.skill_id)) {
-                add(`${prefix}.skill_id`, 'กรุณาเลือกทักษะ');
-            } else if (seen.has(skill.skill_id)) {
-                add(`${prefix}.skill_id`, 'เลือกทักษะนี้ซ้ำแล้ว');
-            } else if (!findApprovedSkill(skill.skill_id)) {
-                add(`${prefix}.skill_id`, 'ทักษะนี้ถูกปิดใช้งานแล้ว กรุณานำออกจากประกาศ');
+            if (hasId && hasName) {
+                add(`${prefix}.skill_name`, 'กรุณาระบุรหัสทักษะหรือพิมพ์ชื่อทักษะใหม่เพียงอย่างเดียว');
+            } else if (!hasId && !hasName) {
+                add(`${prefix}.skill_id`, 'กรุณาเลือกหรือระบุทักษะ');
+            } else if (hasId) {
+                const info = isInt(skill.skill_id) ? lookupSkillById(skill.skill_id) : null;
+                if (!info || !info.is_available) {
+                    add(`${prefix}.skill_id`, 'ทักษะนี้ถูกปิดใช้งานแล้ว กรุณานำออกจากประกาศ');
+                } else if (seenSkillIds.has(info.skill_id)) {
+                    add(`${prefix}.skill_id`, 'เลือกทักษะนี้ซ้ำแล้ว');
+                } else {
+                    seenSkillIds.add(info.skill_id);
+                }
+            } else {
+                const rawName = String(skill.skill_name).trim();
+                if (rawName.length > STRING_LIMITS.termName) {
+                    add(`${prefix}.skill_name`, 'ชื่อทักษะต้องไม่เกิน 255 ตัวอักษร');
+                } else {
+                    const matched = lookupSkillByName(rawName);
+                    if (matched.unavailable) {
+                        add(
+                            `${prefix}.skill_name`,
+                            `คำว่า '${rawName}' ไม่อนุญาตให้ใช้งานหรือถูกปิดใช้งานแล้ว กรุณาระบุคำอื่น`
+                        );
+                    } else if (!matched.isNew) {
+                        if (seenSkillIds.has(matched.skill_id)) {
+                            add(`${prefix}.skill_name`, 'ระบุทักษะนี้ซ้ำแล้ว');
+                        } else {
+                            seenSkillIds.add(matched.skill_id);
+                        }
+                    } else {
+                        const lower = rawName.toLowerCase();
+                        if (seenNewNames.has(lower)) {
+                            add(`${prefix}.skill_name`, 'ระบุทักษะนี้ซ้ำแล้ว');
+                        } else {
+                            seenNewNames.add(lower);
+                        }
+                    }
+                }
             }
-            seen.add(skill?.skill_id);
 
             if (!optionLabel(SKILL_LEVEL_OPTIONS, skill?.required_level)) {
                 add(`${prefix}.required_level`, 'ระดับทักษะต้องอยู่ระหว่าง 1 ถึง 5');
@@ -435,10 +749,109 @@ function validatePayload(payload, { existing = null } = {}) {
     }
 }
 
+function nextCustomJobRoleId(state) {
+    const allIds = [
+        ...jobRolesMock.list.data.flatMap((r) => [r.id, ...(r.keywords ?? []).map((k) => k.id)]),
+        ...state.customJobRoles.map((r) => r.id),
+    ];
+
+    return Math.max(200, ...allIds) + 1;
+}
+
+function nextCustomSkillId(state) {
+    const allIds = [
+        ...skillsMock.data.flatMap((s) => [s.id, ...(s.keywords ?? []).map((k) => k.id)]),
+        ...state.customSkills.map((s) => s.id),
+    ];
+
+    return Math.max(200, ...allIds) + 1;
+}
+
+function resolvePayloadJobRole(state, payload) {
+    if (
+        payload.job_role_id !== null &&
+        payload.job_role_id !== undefined &&
+        payload.job_role_id !== ''
+    ) {
+        return lookupJobRoleById(payload.job_role_id, state.customJobRoles);
+    }
+
+    const matched = lookupJobRoleByName(payload.job_role_name, state.customJobRoles);
+    if (!matched.isNew) {
+        return matched;
+    }
+
+    const id = nextCustomJobRoleId(state);
+    const created = {
+        id,
+        name: matched.rawName,
+        slug: `job-role-${id}`,
+    };
+    state.customJobRoles.push(created);
+
+    return {
+        id: created.id,
+        name: created.name,
+        canonical_name: null,
+        slug: created.slug,
+        category_name: null,
+        is_mapped: false,
+        is_available: true,
+    };
+}
+
+function resolvePayloadSkill(state, skillInput) {
+    let info;
+    if (
+        skillInput.skill_id !== null &&
+        skillInput.skill_id !== undefined &&
+        skillInput.skill_id !== ''
+    ) {
+        info = lookupSkillById(skillInput.skill_id, state.customSkills);
+    } else {
+        const matched = lookupSkillByName(skillInput.skill_name, state.customSkills);
+        if (!matched.isNew) {
+            info = matched;
+        } else {
+            const id = nextCustomSkillId(state);
+            const created = {
+                id,
+                name: matched.rawName,
+                slug: `skill-${id}`,
+            };
+            state.customSkills.push(created);
+            info = {
+                skill_id: created.id,
+                name: created.name,
+                canonical_name: null,
+                slug: created.slug,
+                category_name: null,
+                is_mapped: false,
+                is_available: true,
+            };
+        }
+    }
+
+    return {
+        skill_id: info.skill_id,
+        name: info.name,
+        canonical_name: info.canonical_name,
+        slug: info.slug,
+        category_name: info.category_name,
+        required_level: {
+            value: skillInput.required_level,
+            label: optionLabel(SKILL_LEVEL_OPTIONS, skillInput.required_level),
+        },
+        is_required: skillInput.is_required,
+        is_mapped: info.is_mapped,
+        is_available: info.is_available,
+    };
+}
+
 /** เติมข้อมูลจาก payload ลงในประกาศ (ใช้ทั้งสร้างและแก้ไข) */
-function applyPayload(posting, payload) {
-    const role = findApprovedJobRole(payload.job_role_id);
-    const skills = payload.skills ?? [];
+function applyPayload(state, posting, payload) {
+    const role = resolvePayloadJobRole(state, payload);
+    const skills = (payload.skills ?? []).map((item) => resolvePayloadSkill(state, item));
 
     Object.assign(posting, {
         title: payload.title.trim(),
@@ -446,8 +859,10 @@ function applyPayload(posting, payload) {
         job_role: {
             id: role.id,
             name: role.name,
+            canonical_name: role.canonical_name,
             slug: role.slug,
-            category_name: role.category.name,
+            category_name: role.category_name,
+            is_mapped: role.is_mapped,
             is_available: true,
         },
         employment_type: {
@@ -463,7 +878,7 @@ function applyPayload(posting, payload) {
         salary_max: payload.salary_max ?? null,
         positions: payload.positions,
         expires_at: payload.expires_at ? `${payload.expires_at}T23:59:59+07:00` : null,
-        skills: skills.map(buildSkill),
+        skills,
         skills_count: skills.length,
         updated_at: nowIso(),
     });
@@ -473,6 +888,10 @@ function applyPayload(posting, payload) {
 
 async function mockList({ status, q, page = 1, per_page = 15 } = {}) {
     await wait();
+
+    if (status && !JOB_POSTING_STATUS_OPTIONS.some((opt) => opt.value === status)) {
+        throw mockValidationError({ status: ['สถานะประกาศงานที่ต้องการกรองไม่ถูกต้อง'] });
+    }
 
     const postings = loadStore().postings;
     const keyword = q?.trim().toLowerCase() ?? '';
@@ -532,7 +951,7 @@ async function mockGet(id) {
 async function mockCreate(payload) {
     await wait();
 
-    assertCanModify(payload.action);
+    assertCanModify();
     validatePayload(payload);
 
     const state = loadStore();
@@ -540,23 +959,21 @@ async function mockCreate(payload) {
     const isSubmit = payload.action === 'submit';
     const posting = {
         id: Math.max(0, ...state.postings.map((item) => item.id)) + 1,
-        status: statusObject(isSubmit ? 'pending' : 'draft'),
+        status: statusObject(isSubmit ? 'approved' : 'draft'),
         rejection_reason: null,
         submitted_at: isSubmit ? now : null,
-        approved_at: null,
+        approved_at: isSubmit ? now : null,
         closed_at: null,
         created_at: now,
     };
-    applyPayload(posting, payload);
+    applyPayload(state, posting, payload);
 
     state.postings.push(posting);
     saveStore();
 
     return {
         data: withComputed(posting),
-        message: isSubmit
-            ? 'สร้างและส่งประกาศงานเพื่อรอการตรวจสอบเรียบร้อยแล้ว'
-            : 'บันทึกฉบับร่างประกาศงานเรียบร้อยแล้ว',
+        message: isSubmit ? 'สร้างและเผยแพร่ประกาศงานเรียบร้อยแล้ว' : 'บันทึกฉบับร่างประกาศงานเรียบร้อยแล้ว',
     };
 }
 
@@ -564,7 +981,7 @@ async function mockUpdate(id, payload) {
     await wait();
 
     const posting = findPostingOrFail(id);
-    assertCanModify(payload.action);
+    assertCanModify();
 
     if (posting.status.value === 'closed') {
         throw mockError(409, 'CONFLICT', 'ประกาศงานนี้ปิดรับสมัครแล้ว ไม่สามารถแก้ไขได้');
@@ -572,46 +989,40 @@ async function mockUpdate(id, payload) {
 
     validatePayload(payload, { existing: posting });
 
+    const state = loadStore();
     const previousStatus = posting.status.value;
+    const previousApprovedAt = posting.approved_at;
     const isSubmit = payload.action === 'submit';
-    applyPayload(posting, payload);
+    const now = nowIso();
+    applyPayload(state, posting, payload);
 
-    // จัดการ Metadata ตาม State Transition Table ในสัญญา
-    posting.status = statusObject(isSubmit ? 'pending' : 'draft');
-    posting.submitted_at = isSubmit ? nowIso() : null;
-    posting.approved_at = null;
-    if (isSubmit || !['draft', 'rejected'].includes(previousStatus)) {
+    // จัดการ Metadata ตาม State Transition Table ในสัญญา (docs/api/employer-job-postings.md)
+    posting.status = statusObject(isSubmit ? 'approved' : 'draft');
+    posting.submitted_at = isSubmit ? now : null;
+    posting.approved_at = isSubmit
+        ? previousStatus === 'approved' && previousApprovedAt
+            ? previousApprovedAt
+            : now
+        : null;
+    if (isSubmit || previousStatus === 'approved') {
         posting.rejection_reason = null;
     }
     saveStore();
 
-    let message = isSubmit
-        ? 'อัปเดตและส่งประกาศงานเพื่อรอการตรวจสอบเรียบร้อยแล้ว'
-        : 'บันทึกการแก้ไขฉบับร่างเรียบร้อยแล้ว';
-    if (previousStatus === 'approved') {
-        message = isSubmit
-            ? 'อัปเดตประกาศงานเรียบร้อยแล้ว ประกาศถูกนำกลับเข้าคิวรอผู้ดูแลระบบตรวจสอบใหม่'
-            : 'บันทึกเป็นฉบับร่างเรียบร้อยแล้ว ประกาศถูกซ่อนจากหน้าเว็บไซต์ชั่วคราว';
-    }
-
-    return { data: withComputed(posting), message };
+    return {
+        data: withComputed(posting),
+        message: isSubmit ? 'อัปเดตและเผยแพร่ประกาศงานเรียบร้อยแล้ว' : 'บันทึกเป็นฉบับร่างเรียบร้อยแล้ว',
+    };
 }
 
 async function mockSubmit(id) {
     await wait();
 
     const posting = findPostingOrFail(id);
-
-    if (mockCompanyStatus() !== 'approved') {
-        throw mockError(
-            403,
-            'FORBIDDEN',
-            'บริษัทของคุณยังไม่ได้รับการอนุมัติจากผู้ดูแลระบบ จึงไม่สามารถส่งประกาศงานได้'
-        );
-    }
+    assertCanModify();
 
     if (!['draft', 'rejected'].includes(posting.status.value)) {
-        throw mockError(409, 'CONFLICT', 'ส่งขออนุมัติได้เฉพาะประกาศที่เป็นฉบับร่างหรือไม่อนุมัติเท่านั้น');
+        throw mockError(409, 'CONFLICT', 'เผยแพร่ได้เฉพาะประกาศที่เป็นฉบับร่างหรือถูกถอดถอนเท่านั้น');
     }
 
     // ตรวจความครบถ้วนของฉบับร่างแบบเดียวกับ action = submit
@@ -619,7 +1030,7 @@ async function mockSubmit(id) {
         {
             action: 'submit',
             title: posting.title,
-            job_role_id: posting.job_role.is_available ? posting.job_role.id : null,
+            job_role_id: posting.job_role?.is_available !== false ? posting.job_role.id : null,
             description: posting.description,
             employment_type: posting.employment_type.value,
             work_mode: posting.work_mode.value,
@@ -637,48 +1048,24 @@ async function mockSubmit(id) {
         { existing: posting }
     );
 
+    const now = nowIso();
     Object.assign(posting, {
-        status: statusObject('pending'),
-        submitted_at: nowIso(),
+        status: statusObject('approved'),
+        submitted_at: now,
+        approved_at: now,
         rejection_reason: null,
-        updated_at: nowIso(),
+        updated_at: now,
     });
     saveStore();
 
-    return { data: withComputed(posting), message: 'ส่งประกาศงานเพื่อรอการตรวจสอบเรียบร้อยแล้ว' };
-}
-
-async function mockWithdraw(id) {
-    await wait();
-
-    const posting = findPostingOrFail(id);
-
-    if (mockCompanyStatus() === 'rejected') {
-        throw mockError(403, 'FORBIDDEN', 'บริษัทของคุณไม่ผ่านการอนุมัติ จึงไม่สามารถเปลี่ยนสถานะประกาศงานได้');
-    }
-
-    if (posting.status.value !== 'pending') {
-        throw mockError(409, 'CONFLICT', 'ประกาศงานนี้ไม่ได้อยู่ในสถานะรอตรวจสอบแล้ว');
-    }
-
-    Object.assign(posting, {
-        status: statusObject('draft'),
-        submitted_at: null,
-        updated_at: nowIso(),
-    });
-    saveStore();
-
-    return { data: withComputed(posting), message: 'ดึงประกาศงานกลับมาเป็นฉบับร่างเรียบร้อยแล้ว' };
+    return { data: withComputed(posting), message: 'เผยแพร่ประกาศงานเรียบร้อยแล้ว' };
 }
 
 async function mockClose(id) {
     await wait();
 
     const posting = findPostingOrFail(id);
-
-    if (mockCompanyStatus() !== 'approved') {
-        throw mockError(403, 'FORBIDDEN', 'บริษัทของคุณยังไม่ได้รับการอนุมัติ จึงไม่สามารถปิดรับสมัครได้');
-    }
+    assertCanModify();
 
     if (posting.status.value !== 'approved') {
         throw mockError(409, 'CONFLICT', 'ปิดรับสมัครได้เฉพาะประกาศที่เผยแพร่อยู่เท่านั้น');

@@ -4,7 +4,6 @@ import {
     deleteEmployerJobPosting,
     listEmployerJobPostings,
     submitEmployerJobPosting,
-    withdrawEmployerJobPosting,
 } from '../api/endpoints/employerJobPostings.js';
 import {
     JOB_POSTING_STATUS_OPTIONS,
@@ -16,7 +15,7 @@ import {
 const SEARCH_DEBOUNCE_MS = 300;
 const STATUS_VALUES = JOB_POSTING_STATUS_OPTIONS.map((option) => option.value);
 
-/** แท็บ 6 อัน: ทั้งหมด + 5 สถานะ (value '' = ไม่กรอง, countKey = key ใน meta.status_counts) */
+/** แท็บ 5 อัน: ทั้งหมด + 4 สถานะ (value '' = ไม่กรอง, countKey = key ใน meta.status_counts) */
 const STATUS_TABS = [
     { value: '', label: 'ทั้งหมด', countKey: 'all' },
     ...JOB_POSTING_STATUS_OPTIONS.map(({ value, label }) => ({ value, label, countKey: value })),
@@ -24,7 +23,6 @@ const STATUS_TABS = [
 
 /** การกระทำที่ต้องยืนยันผ่าน <x-ui.modal> ก่อนเรียก API (x-ref ของ dialog = `${action}Dialog`) */
 const CONFIRM_ACTIONS = {
-    withdraw: withdrawEmployerJobPosting,
     close: closeEmployerJobPosting,
     delete: deleteEmployerJobPosting,
 };
@@ -84,7 +82,7 @@ export function employerJobPostingList({ createUrl, editUrlTemplate }) {
                 return {};
             }
 
-            // บริษัทไม่ผ่านการอนุมัติ: เหลือเฉพาะปุ่มลบ
+            // บริษัทถูกระงับการใช้งาน: เหลือเฉพาะปุ่มลบ
             if (company === 'rejected') {
                 return { delete: true };
             }
@@ -92,9 +90,7 @@ export function employerJobPostingList({ createUrl, editUrlTemplate }) {
             return {
                 edit: status !== 'closed',
                 submit: status === 'draft' || status === 'rejected',
-                submitDisabled: company !== 'approved',
-                withdraw: status === 'pending',
-                close: status === 'approved' && company === 'approved',
+                close: status === 'approved',
                 copy: true,
                 delete: true,
             };
@@ -270,7 +266,7 @@ export function employerJobPostingList({ createUrl, editUrlTemplate }) {
             }
         },
 
-        // ---------------- ปุ่มลัด: ส่งขออนุมัติ (ไม่ต้องยืนยัน) ----------------
+        // ---------------- ปุ่มลัด: เผยแพร่ประกาศงาน (ไม่ต้องยืนยัน) ----------------
 
         async submitPosting(posting) {
             if (this.submittingId !== null) {
@@ -284,19 +280,19 @@ export function employerJobPostingList({ createUrl, editUrlTemplate }) {
                 await this.load();
             } catch (error) {
                 if (error instanceof ApiError && error.status === 422) {
-                    // ฉบับร่างยังไม่ครบเกณฑ์ส่งอนุมัติ → แจ้งเหตุผลแรกพร้อมลิงก์ไปหน้าแก้ไข
+                    // ฉบับร่างยังไม่ครบเกณฑ์เผยแพร่ → แจ้งเหตุผลแรกพร้อมลิงก์ไปหน้าแก้ไข
                     const firstError = Object.values(error.errors ?? {})[0]?.[0];
                     this.$store.toast.show({
-                        message: `ส่งขออนุมัติไม่สำเร็จ: ${firstError ?? error.message}`,
+                        message: `เผยแพร่ประกาศงานไม่สำเร็จ: ${firstError ?? error.message}`,
                         variant: 'danger',
                         action: { label: 'ไปแก้ไขประกาศ', href: this.editUrl(posting.id) },
                     });
                 } else {
                     this.$store.toast.show({
-                        message: error?.message ?? 'ไม่สามารถส่งขออนุมัติได้ กรุณาลองใหม่อีกครั้ง',
+                        message: error?.message ?? 'ไม่สามารถเผยแพร่ประกาศงานได้ กรุณาลองใหม่อีกครั้ง',
                         variant: 'danger',
                     });
-                    // 404/409 = สถานะเปลี่ยนไปแล้ว (เช่น ถูกลบหรือ Admin ตรวจแล้ว) → โหลดรายการล่าสุด
+                    // 404/409 = สถานะเปลี่ยนไปแล้ว → โหลดรายการล่าสุด
                     if ([404, 409].includes(error?.status)) {
                         await this.load();
                     }
@@ -306,7 +302,7 @@ export function employerJobPostingList({ createUrl, editUrlTemplate }) {
             }
         },
 
-        // ---------------- ปุ่มที่ต้องยืนยันผ่าน Modal: ดึงกลับ / ปิดรับสมัคร / ลบ ----------------
+        // ---------------- ปุ่มที่ต้องยืนยันผ่าน Modal: ปิดรับสมัคร / ลบ ----------------
 
         openConfirm(action, posting) {
             this.confirming = { action, posting };

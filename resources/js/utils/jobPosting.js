@@ -3,10 +3,9 @@
  * ค่า value/label ต้องตรงกับ Enum ฝั่ง BE ใน app/Enums/ เสมอ
  */
 
-/** ตรงกับ App\Enums\JobPostingStatus */
+/** ตรงกับ App\Enums\JobPostingStatus (ฝั่งประกาศงานไม่มีสถานะ pending แล้ว — เผยแพร่ทันทีแบบ Post-Moderation) */
 export const JOB_POSTING_STATUS_OPTIONS = [
     { value: 'draft', label: 'ฉบับร่าง' },
-    { value: 'pending', label: 'รอตรวจสอบ' },
     { value: 'approved', label: 'เผยแพร่แล้ว' },
     { value: 'rejected', label: 'ไม่อนุมัติ' },
     { value: 'closed', label: 'ปิดรับสมัคร' },

@@ -29,15 +29,15 @@ export function mockValidationError(errors) {
     return mockError(422, 'VALIDATION_ERROR', 'ข้อมูลที่กรอกไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง', errors);
 }
 
-const COMPANY_STATUSES = ['pending', 'approved', 'rejected'];
+const COMPANY_STATUSES = ['approved', 'rejected'];
 const COMPANY_STATUS_KEY = 'itjobpath:mock:company_status';
 
 /**
  * สถานะบริษัทจำลองของผู้ใช้ปัจจุบัน — ใช้ร่วมกันทั้ง /auth/me และ /employer/job-postings
- * ตั้งค่าด้วย ?mock_company_status=pending|approved|rejected บน URL หน้าใดก็ได้
+ * ตั้งค่าด้วย ?mock_company_status=approved|rejected บน URL หน้าใดก็ได้
  * แล้วระบบจะจำค่าไว้ใน sessionStorage ให้หน้าถัดไปใช้ต่อ (ค่าเริ่มต้น: approved)
  *
- * @returns {'pending' | 'approved' | 'rejected'}
+ * @returns {'approved' | 'rejected'}
  */
 export function mockCompanyStatus() {
     const fromUrl = new URLSearchParams(globalThis.location?.search ?? '').get(

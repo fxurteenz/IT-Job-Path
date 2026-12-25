@@ -6,8 +6,10 @@
     "job_role": {
       "id": 1,
       "name": "Backend Developer",
+      "canonical_name": "Backend Developer",
       "slug": "backend-developer",
       "category_name": "เทคโนโลยีสารสนเทศและดิจิทัล",
+      "is_mapped": true,
       "is_available": true
     },
     "employment_type": {
@@ -22,23 +24,42 @@
     "salary_min": 30000,
     "salary_max": 45000,
     "positions": 2,
-    "skills_count": 2,
+    "skills_count": 3,
+    "unmapped_skills_count": 1,
+    "is_counted_in_stats": false,
     "skills": [
       {
-        "skill_id": 3,
-        "name": "PHP และ Laravel Framework",
-        "slug": "php-laravel",
+        "skill_id": 42,
+        "name": "JS",
+        "canonical_name": "JavaScript",
+        "slug": "js",
         "category_name": "การพัฒนาซอฟต์แวร์และระบบ",
         "required_level": {
           "value": 3,
           "label": "ระดับ 3: ปฏิบัติงานได้ด้วยตนเอง (Intermediate)"
         },
         "is_required": true,
+        "is_mapped": true,
+        "is_available": true
+      },
+      {
+        "skill_id": 105,
+        "name": "Laravel 13",
+        "canonical_name": null,
+        "slug": "skill-01jfw9k2x",
+        "category_name": null,
+        "required_level": {
+          "value": 3,
+          "label": "ระดับ 3: ปฏิบัติงานได้ด้วยตนเอง (Intermediate)"
+        },
+        "is_required": true,
+        "is_mapped": false,
         "is_available": true
       },
       {
         "skill_id": 2,
         "name": "SQL และฐานข้อมูลเชิงสัมพันธ์",
+        "canonical_name": "SQL และฐานข้อมูลเชิงสัมพันธ์",
         "slug": "sql-relational-database",
         "category_name": "การพัฒนาซอฟต์แวร์และระบบ",
         "required_level": {
@@ -46,6 +67,7 @@
           "label": "ระดับ 3: ปฏิบัติงานได้ด้วยตนเอง (Intermediate)"
         },
         "is_required": false,
+        "is_mapped": true,
         "is_available": true
       }
     ],
@@ -55,11 +77,11 @@
     },
     "is_expired": false,
     "rejection_reason": null,
-    "submitted_at": "2026-12-10T09:30:00+07:00",
-    "approved_at": "2026-12-11T14:00:00+07:00",
+    "submitted_at": "2026-12-24T10:15:00+07:00",
+    "approved_at": "2026-12-24T10:15:00+07:00",
     "closed_at": null,
     "expires_at": "2027-02-28T23:59:59+07:00",
-    "created_at": "2026-12-10T09:00:00+07:00",
-    "updated_at": "2026-12-11T14:00:00+07:00"
+    "created_at": "2026-12-24T10:10:00+07:00",
+    "updated_at": "2026-12-24T10:15:00+07:00"
   }
 }

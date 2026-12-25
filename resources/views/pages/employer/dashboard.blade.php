@@ -2,9 +2,9 @@
     // การ์ดสรุปจำนวนประกาศ (key = meta.status_counts) → กดแล้วไปหน้ารายการพร้อมกรองสถานะ
     $statCards = [
         ['key' => 'all', 'label' => 'ประกาศทั้งหมด', 'icon' => 'briefcase', 'tone' => 'bg-secondary text-secondary-foreground'],
-        ['key' => 'approved', 'label' => 'เผยแพร่แล้ว', 'icon' => 'star', 'tone' => 'bg-success-soft text-success'],
-        ['key' => 'pending', 'label' => 'รอตรวจสอบ', 'icon' => 'clock', 'tone' => 'bg-warning-soft text-foreground'],
+        ['key' => 'approved', 'label' => 'เผยแพร่แล้ว', 'icon' => 'check-circle', 'tone' => 'bg-success-soft text-success'],
         ['key' => 'draft', 'label' => 'ฉบับร่าง', 'icon' => 'inbox', 'tone' => 'bg-muted text-muted-foreground'],
+        ['key' => 'closed', 'label' => 'ปิดรับสมัคร', 'icon' => 'clock', 'tone' => 'bg-secondary text-secondary-foreground'],
         ['key' => 'rejected', 'label' => 'ไม่อนุมัติ', 'icon' => 'alert', 'tone' => 'bg-danger-soft text-danger'],
     ];
 @endphp
@@ -13,7 +13,7 @@
     <div x-data="employerDashboard" class="space-y-8">
         {{-- ส่วนหัว + ปุ่มลัดสร้างประกาศ (ซ่อนเมื่อบริษัทไม่ผ่านการอนุมัติ) --}}
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <p class="text-muted-foreground text-sm">สรุปประกาศงานและสถานะการตรวจสอบของบริษัทคุณ</p>
+            <p class="text-muted-foreground text-sm">สรุปภาพรวมและสถานะประกาศรับสมัครงานทั้งหมดของบริษัทคุณ</p>
             <template x-if="canCreate">
                 <x-ui.button :href="route('employer.job-postings.create')" class="shrink-0">
                     <x-ui.icon name="plus-circle" class="size-4" />
@@ -98,7 +98,7 @@
             {{-- Empty: ยังไม่มีประกาศเลย → CTA สร้างประกาศแรก --}}
             <div x-show="!hasAnyPostings">
                 <x-ui.empty-state title="ยังไม่มีประกาศงาน" icon="briefcase">
-                    เริ่มสร้างประกาศงานแรกของบริษัท แล้วส่งให้ผู้ดูแลระบบตรวจสอบก่อนเผยแพร่
+                    เริ่มสร้างประกาศงานแรกของบริษัทเพื่อเผยแพร่ให้นักศึกษาและผู้หางานเห็นได้ทันที
                     <x-slot:actions>
                         <template x-if="canCreate">
                             <x-ui.button :href="route('employer.job-postings.create')">
@@ -155,6 +155,16 @@
                                     variant-bind="statusBadgeVariant(posting.status.value)"
                                     x-text="posting.status.label"
                                 />
+                                <x-ui.badge
+                                    variant="neutral"
+                                    x-show="
+                                        posting.status.value === 'approved' &&
+                                        posting.is_counted_in_stats === false
+                                    "
+                                >
+                                    <x-ui.icon name="tag" class="size-3.5" />
+                                    รอจัดหมวดคำใหม่เข้าสถิติ
+                                </x-ui.badge>
                                 <x-ui.badge variant="warning" x-show="posting.is_expired === true">
                                     <x-ui.icon name="clock" class="size-3.5" />
                                     หมดเขตรับสมัครแล้ว
