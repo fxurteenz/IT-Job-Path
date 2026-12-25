@@ -8,8 +8,11 @@
 
 ## ข้อตกลงพฤติกรรมระบบร่วมกัน (BE & FE Flow Agreement)
 
-1. **แสดงเฉพาะทักษะที่พร้อมใช้งาน:** คืนเฉพาะแถวใน `skills` ที่มี `status = approved` และยังไม่ถูก Soft Delete (`deleted_at IS NULL`) เท่านั้น
-2. **การเรียงลำดับ:** เรียงตาม `skill_categories.sort_order ASC` แล้วตาม `skills.name ASC` เพื่อให้ฝั่ง FE จัดกลุ่มตามหมวดหมู่ใน Skill Picker ได้สม่ำเสมอ
+1. **แสดงเฉพาะรายการกลางที่พร้อมใช้งาน พร้อมแนบคำพ้อง (`keywords`):**
+   - คืนเฉพาะแถวใน `skills` ที่เป็น **รายการกลาง (`status = approved` และ `canonical_id IS NULL`)** และยังไม่ถูก Soft Delete (`deleted_at IS NULL`)
+   - แต่ละรายการกลางจะแนบอาร์เรย์ `keywords` (`[{ "id": 42, "name": "JS" }, ...]`) ซึ่งเป็นคำพ้องที่ Admin จัดกลุ่มไว้แล้ว (`status = approved`, `canonical_id = skill.id`, `deleted_at IS NULL`)
+   - ใน **Skill Combobox** ของฟอร์มลงประกาศงานผู้ประกอบการ เมื่อพิมพ์ค้นหา (เช่น `"JS"`) ฝั่ง FE จะแนะนำทั้งชื่อรายการกลาง `"JavaScript"` (`skill_id: 5`) และคำพ้อง `"JS (จัดอยู่ในกลุ่ม JavaScript)"` (`skill_id: 42`) ไม่ว่าผู้ประกอบการจะคลิกตัวใด ระบบจะนับสถิติเข้ากลุ่ม `"JavaScript"` ทันทีโดยไม่เกิดคิวรบกวน Admin ซ้ำ (ส่วนคำใหม่ที่ค้นไม่เจอทั้งในชื่อกลางและ `keywords` ผู้ประกอบการสามารถกดยืนยันส่งเป็น `skill_name` ได้ทันที ดูรายละเอียดใน [`employer-job-postings.md`](./employer-job-postings.md))
+2. **การเรียงลำดับ:** เรียงตาม `skill_categories.sort_order ASC` แล้วตาม `skills.name ASC` (ส่วน `keywords` ข้างในเรียงตาม `name ASC`) เพื่อให้ฝั่ง FE จัดกลุ่มตามหมวดหมู่ใน Skill Picker ได้สม่ำเสมอ
 3. **คำอธิบายระดับ 1–5 ครบทุกทักษะ:** ฟิลด์ `level_descriptions` ต้องส่งเป็น Object ที่มี Key ครบทั้ง `"1"` ถึง `"5"` เสมอ หากทักษะใดไม่มีคำอธิบายเฉพาะในตาราง `skill_level_descriptions` ให้ฝั่ง BE fallback ไปใช้ข้อความมาตรฐานจาก `App\Enums\SkillLevel::from($level)->label()`
 4. **การส่งกลับแบบไม่แบ่งหน้า:** เนื่องจากจำนวนทักษะกลางอยู่ในระดับหลักสิบถึงไม่กี่ร้อยรายการ ให้คืนเป็น `ApiResponse::collection(...)` (`{ "data": [...] }`) เพื่อให้ Skill Picker โหลดครั้งเดียวแล้วค้นหา/กรองฝั่ง Client ได้ลื่นไหล หรือส่ง `?category=` / `?q=` เพื่อกรองจาก Server ก็ได้
 
@@ -25,7 +28,7 @@
 | ชื่อ | ชนิด | จำเป็น | ค่าเริ่มต้น | คำอธิบาย |
 |---|---|---|---|---|
 | `category` | `string` | ไม่ | — | กรองตาม `slug` ของหมวดหมู่ทักษะ เช่น `software-development`, `data-analytics`, `accounting-finance`, `business-marketing`, `engineering-operations`, `soft-skills` |
-| `q` | `string` | ไม่ | — | ค้นหาตามชื่อทักษะ (`name`) หรือคำอธิบาย (`description`) แบบ partial match |
+| `q` | `string` | ไม่ | — | ค้นหาตามชื่อทักษะกลาง (`name`), คำอธิบาย (`description`), หรือชื่อคำพ้อง (`keywords.name`) แบบ partial match |
 
 ### Success Response (`200 OK`)
 
@@ -45,6 +48,9 @@
         "slug": "software-development",
         "sort_order": 1
       },
+      "keywords": [
+        { "id": 41, "name": "REST API" }
+      ],
       "level_descriptions": {
         "1": "เข้าใจแนวคิด HTTP Methods, Status Codes และรูปแบบข้อมูล JSON พื้นฐาน",
         "2": "สร้าง CRUD Endpoint พื้นฐานตามโครงสร้างที่กำหนดได้",
@@ -64,6 +70,9 @@
         "slug": "software-development",
         "sort_order": 1
       },
+      "keywords": [
+        { "id": 42, "name": "SQL" }
+      ],
       "level_descriptions": {
         "1": "เข้าใจตาราง Primary/Foreign Key และเขียนคำสั่ง SELECT เบื้องต้นได้",
         "2": "เขียน JOIN, GROUP BY และสร้างตารางตามหลัก Normalization พื้นฐานได้",
@@ -83,6 +92,7 @@
         "slug": "accounting-finance",
         "sort_order": 3
       },
+      "keywords": [],
       "level_descriptions": {
         "1": "เข้าใจสมการบัญชี หมวดบัญชี และโครงสร้างงบการเงินพื้นฐาน",
         "2": "บันทึกรายการค้าประจำวันและกระทบยอดบัญชีเบื้องต้นได้",

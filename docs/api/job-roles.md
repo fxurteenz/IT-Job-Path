@@ -4,16 +4,20 @@
 
 ---
 
-## 1. `GET /api/v1/public/job-roles` — รายชื่อกลุ่มตำแหน่งงานที่เปิดแสดงสถิติ
+## 1. `GET /api/v1/public/job-roles` — รายชื่อกลุ่มตำแหน่งงานกลางที่เปิดแสดงสถิติ (พร้อมคำพ้อง)
 
 - **สิทธิ์การเข้าถึง:** `Public`
+- **ข้อตกลง:**
+  - คืนเฉพาะ **รายการกลาง (`status = approved`, `canonical_id IS NULL`, `deleted_at IS NULL`)** เท่านั้น เพื่อให้หน้า `/job-roles` แสดง 1 การ์ดต่อ 1 กลุ่มความหมาย
+  - แนบอาร์เรย์ `keywords` (`[{ "id": 31, "name": "Node.js Backend Developer" }, ...]`) ของแต่ละตำแหน่งงานกลาง เพื่อให้ **Job Role Combobox** ในฟอร์มลงประกาศงานผู้ประกอบการค้นเจอและเลือกใช้ทั้งชื่อกลางหรือคำพ้อง (`"Node.js Backend Developer (จัดอยู่ในกลุ่ม Backend Developer)"`) ได้โดยไม่ต้องเข้าคิว Admin ซ้ำ
+  - `total_approved_postings` นับรวมประกาศงานที่ผ่านเกณฑ์เข้าสถิติแล้วทั้งที่ใช้รหัสรายการกลางโดยตรงและที่ใช้รหัสคำพ้องในกลุ่มเดียวกัน
 
 ### Query Parameters
 
 | ชื่อ | ชนิด | จำเป็น | ค่าเริ่มต้น | คำอธิบาย |
 |---|---|---|---|---|
 | `category` | `string` | ไม่ | — | กรองตาม `slug` ของสายงาน (`it-digital`, `business-accounting`, `engineering-manufacturing`) |
-| `q` | `string` | ไม่ | — | ค้นหาตามชื่อตำแหน่งงาน |
+| `q` | `string` | ไม่ | — | ค้นหาตามชื่อตำแหน่งงานกลาง (`name`) หรือชื่อคำพ้อง (`keywords.name`) |
 
 ### Success Response (`200 OK`)
 
@@ -30,6 +34,9 @@
         "name": "เทคโนโลยีสารสนเทศและดิจิทัล",
         "slug": "it-digital"
       },
+      "keywords": [
+        { "id": 31, "name": "Node.js Backend Developer" }
+      ],
       "total_approved_postings": 24
     }
   ]
@@ -54,7 +61,7 @@
    - `6m`: ไม่รวมเดือนปัจจุบัน (`period >= now()->startOfMonth()->subMonths(6)` และ `period < now()->startOfMonth()`)
    - `1y`: ไม่รวมเดือนปัจจุบัน (`period >= now()->startOfMonth()->subMonths(12)` และ `period < now()->startOfMonth()`)
    - `all`: ไม่กรอง `period` (รวมเดือนปัจจุบันทั้งหมดที่มีในตารางสถิติ)
-2. **การกรองทักษะที่พร้อมใช้งาน:** แสดงเฉพาะทักษะที่มี `status = approved` และยังไม่ถูก Soft Delete (`deleted_at IS NULL`) เท่านั้น
+2. **การกรองและยุบรวมทักษะตามข้อมูลกลาง:** แสดงเฉพาะ **รายการกลาง (`canonical`)** ของทักษะที่มี `status = approved` และ `deleted_at IS NULL` โดยตัวเลขใน `job_role_skill_monthly_stats` ได้รวมประกาศงานที่ใช้คำพ้อง (`keywords`) เข้ามาที่ `canonical_id` เรียบร้อยแล้ว (และหากใน 1 ประกาศงานมีการแนบคำพ้องที่ชี้ไปยังทักษะกลางตัวเดียวกันมากกว่า 1 คำ ตอนคำนวณสถิติจะนับเป็น 1 ประกาศงานโดยใช้ `max(required_level)`)
 3. **สูตรคำนวณตัวเลข:**
    - `demand_percent`: `total_postings > 0 ? round((posting_count / total_postings) * 100, 1) : 0.0`
    - `median_level`: ใช้ค่าล่าง (Lower median) — เลือกระดับ `1–5` แรกที่ความถี่สะสม `>= ceil(level_total / 2)` แล้วแปลงเป็น `{ "value": int, "label": string }` ด้วย `SkillLevel::toArray()`
