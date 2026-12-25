@@ -1,0 +1,590 @@
+{
+  "overview": {
+    "data": {
+      "queues": {
+        "unmapped_skills_count": 2,
+        "unmapped_job_roles_count": 1,
+        "postings_pending_mapping_count": 2
+      },
+      "totals": {
+        "published_postings_count": 3,
+        "active_companies_count": 3,
+        "suspended_companies_count": 1,
+        "canonical_job_roles_count": 2,
+        "canonical_skills_count": 3
+      },
+      "recent_unmapped_skills": [
+        {
+          "id": 105,
+          "name": "Laravel 13",
+          "postings_count": 1,
+          "requested_by_company": "บริษัท เทคคอร์ป (ประเทศไทย) จำกัด",
+          "created_at": "2026-12-24T10:15:00+07:00"
+        },
+        {
+          "id": 108,
+          "name": "ขยันอดทน",
+          "postings_count": 0,
+          "requested_by_company": "บริษัท สยาม ฟินเทค โซลูชันส์ จำกัด",
+          "created_at": "2026-12-24T09:50:00+07:00"
+        }
+      ],
+      "recent_unmapped_job_roles": [
+        {
+          "id": 45,
+          "name": "AI Prompt Engineer",
+          "postings_count": 1,
+          "requested_by_company": "บริษัท สยาม ฟินเทค โซลูชันส์ จำกัด",
+          "created_at": "2026-12-24T09:40:00+07:00"
+        }
+      ],
+      "recent_companies": [
+        {
+          "id": 15,
+          "name": "บริษัท ลานนา คลาวด์ เซอร์วิส จำกัด",
+          "contact_email": "hr@lannacloud.local",
+          "status": {
+            "value": "approved",
+            "label": "อนุมัติแล้ว"
+          },
+          "published_postings_count": 0,
+          "created_at": "2026-12-23T16:20:00+07:00"
+        }
+      ],
+      "recent_job_postings": [
+        {
+          "id": 210,
+          "title": "Backend Developer (Laravel)",
+          "company_name": "บริษัท เทคคอร์ป (ประเทศไทย) จำกัด",
+          "job_role_name": "Backend Developer",
+          "status": {
+            "value": "approved",
+            "label": "เผยแพร่แล้ว"
+          },
+          "is_counted_in_stats": false,
+          "approved_at": "2026-12-24T10:15:00+07:00"
+        }
+      ]
+    }
+  },
+  "companies": [
+    {
+      "id": 1,
+      "name": "บริษัท เทคคอร์ป (ประเทศไทย) จำกัด",
+      "slug": "techcorp-thailand",
+      "tax_id": "0105560000123",
+      "description": "บริษัทพัฒนาซอฟต์แวร์และโซลูชันดิจิทัลสำหรับองค์กร",
+      "website": "https://techcorp.example.com",
+      "contact_phone": "02-000-1234",
+      "contact_user": {
+        "id": 2,
+        "name": "ฝ่ายทรัพยากรบุคคล เทคคอร์ป",
+        "email": "hr@techcorp.local"
+      },
+      "status": {
+        "value": "approved",
+        "label": "อนุมัติแล้ว"
+      },
+      "rejection_reason": null,
+      "reviewed_by_name": null,
+      "reviewed_at": null,
+      "created_at": "2026-12-01T09:00:00+07:00",
+      "updated_at": "2026-12-01T09:00:00+07:00"
+    },
+    {
+      "id": 2,
+      "name": "บริษัท สยาม ฟินเทค โซลูชันส์ จำกัด",
+      "slug": "siam-fintech-solutions",
+      "tax_id": "0105561004567",
+      "description": "พัฒนาระบบชำระเงินและเทคโนโลยีทางการเงิน",
+      "website": "https://siamfintech.example.com",
+      "contact_phone": "02-111-5678",
+      "contact_user": {
+        "id": 3,
+        "name": "ฝ่ายบุคคล สยามฟินเทค",
+        "email": "hr@siamfintech.local"
+      },
+      "status": {
+        "value": "approved",
+        "label": "อนุมัติแล้ว"
+      },
+      "rejection_reason": null,
+      "reviewed_by_name": null,
+      "reviewed_at": null,
+      "created_at": "2026-12-10T10:30:00+07:00",
+      "updated_at": "2026-12-10T10:30:00+07:00"
+    },
+    {
+      "id": 15,
+      "name": "บริษัท ลานนา คลาวด์ เซอร์วิส จำกัด",
+      "slug": "lanna-cloud-service",
+      "tax_id": "0505563007890",
+      "description": "ผู้ให้บริการระบบคลาวด์และโครงสร้างพื้นฐานดิจิทัล",
+      "website": "https://lannacloud.example.com",
+      "contact_phone": "053-200-999",
+      "contact_user": {
+        "id": 15,
+        "name": "ฝ่ายทรัพยากรบุคคล ลานนาคลาวด์",
+        "email": "hr@lannacloud.local"
+      },
+      "status": {
+        "value": "approved",
+        "label": "อนุมัติแล้ว"
+      },
+      "rejection_reason": null,
+      "reviewed_by_name": null,
+      "reviewed_at": null,
+      "created_at": "2026-12-23T16:20:00+07:00",
+      "updated_at": "2026-12-23T16:20:00+07:00"
+    },
+    {
+      "id": 16,
+      "name": "บริษัท สแปมเมอร์ มาร์เก็ตติ้ง จำกัด",
+      "slug": "spammer-marketing",
+      "tax_id": "0105565009999",
+      "description": "ตัวแทนโฆษณาออนไลน์",
+      "website": null,
+      "contact_phone": "089-000-0000",
+      "contact_user": {
+        "id": 16,
+        "name": "ผู้ติดต่อ สแปมเมอร์",
+        "email": "contact@spammer.local"
+      },
+      "status": {
+        "value": "rejected",
+        "label": "ไม่อนุมัติ"
+      },
+      "rejection_reason": "ตรวจพบข้อมูลบริษัทไม่ถูกต้องและมีการลงประกาศสแปมซ้ำหลายรายการ",
+      "reviewed_by_name": "ผู้ดูแลระบบหลัก",
+      "reviewed_at": "2026-12-22T14:00:00+07:00",
+      "created_at": "2026-12-20T08:00:00+07:00",
+      "updated_at": "2026-12-22T14:00:00+07:00"
+    }
+  ],
+  "job_postings": [
+    {
+      "id": 210,
+      "title": "Backend Developer (Laravel)",
+      "description": "พัฒนาและดูแลระบบ API ด้วย Laravel 13 และ MySQL\n\nวิธีสมัครงาน: ส่งเรซูเม่มาที่ hr@techcorp.local",
+      "company_id": 1,
+      "job_role_id": 1,
+      "employment_type": {
+        "value": "full_time",
+        "label": "งานประจำ (Full-time)"
+      },
+      "work_mode": {
+        "value": "hybrid",
+        "label": "ไฮบริด (Hybrid)"
+      },
+      "location": "กรุงเทพมหานคร (อโศก)",
+      "salary_min": 30000,
+      "salary_max": 45000,
+      "positions": 2,
+      "skills": [
+        {
+          "skill_id": 2,
+          "required_level": {
+            "value": 3,
+            "label": "ระดับ 3: ปฏิบัติงานได้ด้วยตนเอง"
+          },
+          "is_required": true
+        },
+        {
+          "skill_id": 105,
+          "required_level": {
+            "value": 3,
+            "label": "ระดับ 3: ปฏิบัติงานได้ด้วยตนเอง"
+          },
+          "is_required": true
+        }
+      ],
+      "status": {
+        "value": "approved",
+        "label": "เผยแพร่แล้ว"
+      },
+      "rejection_reason": null,
+      "reviewed_by_name": null,
+      "approved_at": "2026-12-24T10:15:00+07:00",
+      "closed_at": null,
+      "expires_at": "2027-02-28T23:59:59+07:00",
+      "created_at": "2026-12-24T10:15:00+07:00"
+    },
+    {
+      "id": 211,
+      "title": "Frontend Web Developer",
+      "description": "พัฒนาหน้าเว็บแอปพลิเคชันที่รองรับทุกอุปกรณ์ด้วย JavaScript และ CSS สมัยใหม่\n\nวิธีสมัครงาน: ส่งเรซูเม่มาที่ hr@techcorp.local",
+      "company_id": 1,
+      "job_role_id": 2,
+      "employment_type": {
+        "value": "full_time",
+        "label": "งานประจำ (Full-time)"
+      },
+      "work_mode": {
+        "value": "remote",
+        "label": "ทำงานทางไกล (Remote)"
+      },
+      "location": "ทำงานทางไกล",
+      "salary_min": 28000,
+      "salary_max": 42000,
+      "positions": 1,
+      "skills": [
+        {
+          "skill_id": 42,
+          "required_level": {
+            "value": 3,
+            "label": "ระดับ 3: ปฏิบัติงานได้ด้วยตนเอง"
+          },
+          "is_required": true
+        }
+      ],
+      "status": {
+        "value": "approved",
+        "label": "เผยแพร่แล้ว"
+      },
+      "rejection_reason": null,
+      "reviewed_by_name": null,
+      "approved_at": "2026-12-23T14:30:00+07:00",
+      "closed_at": null,
+      "expires_at": "2027-03-15T23:59:59+07:00",
+      "created_at": "2026-12-23T14:30:00+07:00"
+    },
+    {
+      "id": 212,
+      "title": "AI Prompt Engineer (FinTech)",
+      "description": "ออกแบบและทดสอบ Prompt สำหรับระบบวิเคราะห์ข้อมูลการเงิน\n\nวิธีสมัครงาน: ส่งเรซูเม่มาที่ hr@siamfintech.local",
+      "company_id": 2,
+      "job_role_id": 45,
+      "employment_type": {
+        "value": "full_time",
+        "label": "งานประจำ (Full-time)"
+      },
+      "work_mode": {
+        "value": "hybrid",
+        "label": "ไฮบริด (Hybrid)"
+      },
+      "location": "กรุงเทพมหานคร (สีลม)",
+      "salary_min": 35000,
+      "salary_max": 55000,
+      "positions": 1,
+      "skills": [
+        {
+          "skill_id": 2,
+          "required_level": {
+            "value": 3,
+            "label": "ระดับ 3: ปฏิบัติงานได้ด้วยตนเอง"
+          },
+          "is_required": true
+        }
+      ],
+      "status": {
+        "value": "approved",
+        "label": "เผยแพร่แล้ว"
+      },
+      "rejection_reason": null,
+      "reviewed_by_name": null,
+      "approved_at": "2026-12-24T09:40:00+07:00",
+      "closed_at": null,
+      "expires_at": "2027-02-20T23:59:59+07:00",
+      "created_at": "2026-12-24T09:40:00+07:00"
+    },
+    {
+      "id": 213,
+      "title": "API Developer (Cloud Platform)",
+      "description": "พัฒนา RESTful API เชื่อมต่อระบบ Cloud\n\nวิธีสมัครงาน: hr@lannacloud.local",
+      "company_id": 15,
+      "job_role_id": 20,
+      "employment_type": {
+        "value": "full_time",
+        "label": "งานประจำ (Full-time)"
+      },
+      "work_mode": {
+        "value": "onsite",
+        "label": "ปฏิบัติงานที่สำนักงาน (On-site)"
+      },
+      "location": "เชียงใหม่",
+      "salary_min": 25000,
+      "salary_max": 38000,
+      "positions": 2,
+      "skills": [
+        {
+          "skill_id": 3,
+          "required_level": {
+            "value": 3,
+            "label": "ระดับ 3: ปฏิบัติงานได้ด้วยตนเอง"
+          },
+          "is_required": true
+        }
+      ],
+      "status": {
+        "value": "closed",
+        "label": "ปิดรับสมัคร"
+      },
+      "rejection_reason": null,
+      "reviewed_by_name": null,
+      "approved_at": "2026-12-15T10:00:00+07:00",
+      "closed_at": "2026-12-23T18:00:00+07:00",
+      "expires_at": "2027-01-31T23:59:59+07:00",
+      "created_at": "2026-12-15T10:00:00+07:00"
+    },
+    {
+      "id": 214,
+      "title": "ด่วนรับสมัครงานรายได้ดี ไม่จำกัดวุฒิ",
+      "description": "ทักแชทด่วน",
+      "company_id": 16,
+      "job_role_id": 1,
+      "employment_type": {
+        "value": "part_time",
+        "label": "งานพาร์ทไทม์ (Part-time)"
+      },
+      "work_mode": {
+        "value": "remote",
+        "label": "ทำงานทางไกล (Remote)"
+      },
+      "location": null,
+      "salary_min": null,
+      "salary_max": null,
+      "positions": 10,
+      "skills": [
+        {
+          "skill_id": 5,
+          "required_level": {
+            "value": 1,
+            "label": "ระดับ 1: ความรู้พื้นฐาน"
+          },
+          "is_required": true
+        }
+      ],
+      "status": {
+        "value": "rejected",
+        "label": "ไม่อนุมัติ"
+      },
+      "rejection_reason": "บริษัทถูกระงับการใช้งาน: ตรวจพบข้อมูลบริษัทไม่ถูกต้องและมีการลงประกาศสแปมซ้ำหลายรายการ",
+      "reviewed_by_name": "ผู้ดูแลระบบหลัก",
+      "approved_at": null,
+      "closed_at": null,
+      "expires_at": null,
+      "created_at": "2026-12-21T11:00:00+07:00"
+    },
+    {
+      "id": 299,
+      "title": "ฉบับร่างของผู้ประกอบการ (ซ่อนจาก Admin)",
+      "description": "ฉบับร่าง",
+      "company_id": 1,
+      "job_role_id": 1,
+      "employment_type": {
+        "value": "full_time",
+        "label": "งานประจำ (Full-time)"
+      },
+      "work_mode": {
+        "value": "onsite",
+        "label": "ปฏิบัติงานที่สำนักงาน (On-site)"
+      },
+      "location": "กรุงเทพมหานคร",
+      "salary_min": null,
+      "salary_max": null,
+      "positions": 1,
+      "skills": [],
+      "status": {
+        "value": "draft",
+        "label": "ฉบับร่าง"
+      },
+      "rejection_reason": null,
+      "reviewed_by_name": null,
+      "approved_at": null,
+      "closed_at": null,
+      "expires_at": null,
+      "created_at": "2026-12-24T12:00:00+07:00"
+    }
+  ],
+  "skill_categories": [
+    {
+      "id": 1,
+      "name": "การพัฒนาซอฟต์แวร์และระบบ",
+      "slug": "software-development",
+      "sort_order": 1
+    },
+    {
+      "id": 2,
+      "name": "ข้อมูลและปัญญาประดิษฐ์",
+      "slug": "data-and-ai",
+      "sort_order": 2
+    },
+    {
+      "id": 3,
+      "name": "ความปลอดภัยไซเบอร์และเครือข่าย",
+      "slug": "cybersecurity-and-network",
+      "sort_order": 3
+    }
+  ],
+  "skills": [
+    {
+      "id": 2,
+      "name": "SQL และฐานข้อมูลเชิงสัมพันธ์",
+      "slug": "sql-relational-database",
+      "description": "การออกแบบตารางและเขียนคำสั่ง SQL เพื่อจัดการข้อมูลเชิงสัมพันธ์",
+      "skill_category_id": 2,
+      "canonical_id": null,
+      "status": "approved",
+      "requested_by": null,
+      "deleted_at": null,
+      "created_at": "2026-12-01T09:00:00+07:00"
+    },
+    {
+      "id": 3,
+      "name": "PHP และ Laravel Framework",
+      "slug": "php-laravel-framework",
+      "description": "การพัฒนาเว็บแอปพลิเคชันและ REST API ด้วย PHP Laravel",
+      "skill_category_id": 1,
+      "canonical_id": null,
+      "status": "approved",
+      "requested_by": null,
+      "deleted_at": null,
+      "created_at": "2026-12-01T09:00:00+07:00"
+    },
+    {
+      "id": 5,
+      "name": "JavaScript",
+      "slug": "javascript",
+      "description": "การพัฒนาโปรแกรมด้วยภาษา JavaScript ทั้งฝั่ง Frontend และ Backend",
+      "skill_category_id": 1,
+      "canonical_id": null,
+      "status": "approved",
+      "requested_by": null,
+      "deleted_at": null,
+      "created_at": "2026-12-01T09:00:00+07:00"
+    },
+    {
+      "id": 42,
+      "name": "JS",
+      "slug": "js",
+      "description": null,
+      "skill_category_id": null,
+      "canonical_id": 5,
+      "status": "approved",
+      "requested_by": {
+        "user_name": "ฝ่ายทรัพยากรบุคคล เทคคอร์ป",
+        "company_name": "บริษัท เทคคอร์ป (ประเทศไทย) จำกัด"
+      },
+      "deleted_at": null,
+      "created_at": "2026-12-05T10:00:00+07:00"
+    },
+    {
+      "id": 43,
+      "name": "ECMAScript",
+      "slug": "ecmascript",
+      "description": null,
+      "skill_category_id": null,
+      "canonical_id": 5,
+      "status": "approved",
+      "requested_by": null,
+      "deleted_at": null,
+      "created_at": "2026-12-05T10:05:00+07:00"
+    },
+    {
+      "id": 105,
+      "name": "Laravel 13",
+      "slug": "laravel-13",
+      "description": null,
+      "skill_category_id": null,
+      "canonical_id": null,
+      "status": "pending",
+      "requested_by": {
+        "user_name": "ฝ่ายทรัพยากรบุคคล เทคคอร์ป",
+        "company_name": "บริษัท เทคคอร์ป (ประเทศไทย) จำกัด"
+      },
+      "deleted_at": null,
+      "created_at": "2026-12-24T10:15:00+07:00"
+    },
+    {
+      "id": 108,
+      "name": "ขยันอดทน",
+      "slug": "skill-01jfw0000000108",
+      "description": null,
+      "skill_category_id": null,
+      "canonical_id": null,
+      "status": "pending",
+      "requested_by": {
+        "user_name": "ฝ่ายบุคคล สยามฟินเทค",
+        "company_name": "บริษัท สยาม ฟินเทค โซลูชันส์ จำกัด"
+      },
+      "deleted_at": null,
+      "created_at": "2026-12-24T09:50:00+07:00"
+    }
+  ],
+  "job_role_categories": [
+    {
+      "id": 1,
+      "name": "เทคโนโลยีสารสนเทศและดิจิทัล",
+      "slug": "information-technology",
+      "sort_order": 1
+    },
+    {
+      "id": 2,
+      "name": "บริหารธุรกิจและการเงิน",
+      "slug": "business-and-finance",
+      "sort_order": 2
+    },
+    {
+      "id": 3,
+      "name": "วิศวกรรมและอุตสาหกรรม",
+      "slug": "engineering-and-industry",
+      "sort_order": 3
+    }
+  ],
+  "job_roles": [
+    {
+      "id": 1,
+      "name": "Backend Developer",
+      "slug": "backend-developer",
+      "description": "พัฒนาและดูแลระบบเบื้องหลัง ฐานข้อมูล และ API",
+      "job_role_category_id": 1,
+      "canonical_id": null,
+      "status": "approved",
+      "requested_by": null,
+      "deleted_at": null,
+      "created_at": "2026-12-01T09:00:00+07:00"
+    },
+    {
+      "id": 2,
+      "name": "Frontend Developer",
+      "slug": "frontend-developer",
+      "description": "พัฒนาส่วนติดต่อผู้ใช้และประสบการณ์ใช้งานบนเว็บ",
+      "job_role_category_id": 1,
+      "canonical_id": null,
+      "status": "approved",
+      "requested_by": null,
+      "deleted_at": null,
+      "created_at": "2026-12-01T09:00:00+07:00"
+    },
+    {
+      "id": 20,
+      "name": "API Developer",
+      "slug": "api-developer",
+      "description": null,
+      "job_role_category_id": null,
+      "canonical_id": 1,
+      "status": "approved",
+      "requested_by": {
+        "user_name": "ฝ่ายทรัพยากรบุคคล ลานนาคลาวด์",
+        "company_name": "บริษัท ลานนา คลาวด์ เซอร์วิส จำกัด"
+      },
+      "deleted_at": null,
+      "created_at": "2026-12-15T10:00:00+07:00"
+    },
+    {
+      "id": 45,
+      "name": "AI Prompt Engineer",
+      "slug": "ai-prompt-engineer",
+      "description": null,
+      "job_role_category_id": null,
+      "canonical_id": null,
+      "status": "pending",
+      "requested_by": {
+        "user_name": "ฝ่ายบุคคล สยามฟินเทค",
+        "company_name": "บริษัท สยาม ฟินเทค โซลูชันส์ จำกัด"
+      },
+      "deleted_at": null,
+      "created_at": "2026-12-24T09:40:00+07:00"
+    }
+  ]
+}

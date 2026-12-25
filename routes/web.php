@@ -46,4 +46,8 @@ Route::prefix('admin')
     ->name('admin.')
     ->group(function (): void {
         Route::view('/', 'pages.admin.dashboard')->name('dashboard');
+        Route::view('/companies', 'pages.admin.companies')->name('companies');
+        Route::view('/job-postings', 'pages.admin.job-postings')->name('job-postings');
+        Route::view('/skills', 'pages.admin.skills')->name('skills');
+        Route::view('/job-roles', 'pages.admin.job-roles')->name('job-roles');
     });

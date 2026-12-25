@@ -18,6 +18,14 @@
         'chevron-down' => '<path d="m6 9 6 6 6-6"/>',
         'inbox' =>'<path d="M3 13h5l1.5 3h5L16 13h5M5 5h14l2 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-6z"/>',
         'search' => '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+        'tag' => '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>',
+        'layers' => '<path d="m12 2 9 4.5-9 4.5-9-4.5zM3 12l9 4.5 9-4.5M3 17.5 12 22l9-4.5"/>',
+        'refresh' => '<path d="M21 12a9 9 0 0 0-15.36-6.36L3 8M3 3v5h5M3 12a9 9 0 0 0 15.36 6.36L21 16M21 21v-5h-5"/>',
+        'ban' => '<circle cx="12" cy="12" r="9"/><path d="m5.64 5.64 12.72 12.72"/>',
+        'check-circle' => '<circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/>',
+        'edit' => '<path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+        'trash' => '<path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M10 11v6M14 11v6"/>',
+        'arrows-right-left' => '<path d="M8 3 4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4"/>',
         default => '',
     };
 @endphp
