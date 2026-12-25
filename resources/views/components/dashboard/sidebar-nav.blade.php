@@ -8,7 +8,11 @@
     // hideForRejectedCompany = ซ่อนเมนูเมื่อบริษัทถูกปฏิเสธ (ดูสถานะจาก $store.auth ฝั่ง Alpine)
     $items = match ($portal) {
         'admin' => [
-            ['label' => 'ภาพรวมและการอนุมัติ', 'icon' => 'home', 'route' => 'admin.dashboard', 'active' => 'admin.dashboard*'],
+            ['label' => 'ภาพรวมระบบ', 'icon' => 'home', 'route' => 'admin.dashboard', 'active' => 'admin.dashboard*'],
+            ['label' => 'บริษัทผู้ประกอบการ', 'icon' => 'building', 'route' => 'admin.companies', 'active' => 'admin.companies*'],
+            ['label' => 'ประกาศรับสมัครงาน', 'icon' => 'briefcase', 'route' => 'admin.job-postings', 'active' => 'admin.job-postings*'],
+            ['label' => 'ทักษะและคำพ้อง', 'icon' => 'tag', 'route' => 'admin.skills', 'active' => 'admin.skills*'],
+            ['label' => 'ตำแหน่งงานและคำพ้อง', 'icon' => 'layers', 'route' => 'admin.job-roles', 'active' => 'admin.job-roles*'],
         ],
         default => [
             ['label' => 'ภาพรวม', 'icon' => 'home', 'route' => 'employer.dashboard', 'active' => 'employer.dashboard*'],
@@ -26,7 +30,6 @@
                 'active' => 'employer.job-postings.create',
                 'hideForRejectedCompany' => true,
             ],
-            ['label' => 'คำขอเพิ่มทักษะ', 'icon' => 'star', 'route' => null],
             ['label' => 'ข้อมูลบริษัท', 'icon' => 'building', 'route' => null],
         ],
     };
