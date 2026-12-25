@@ -20,7 +20,7 @@ final class AuthController extends Controller
     {
         return ApiResponse::created(
             new AuthUserResource($action->execute($request->validated())),
-            'ลงทะเบียนผู้ประกอบการเรียบร้อยแล้ว กรุณาเข้าสู่ระบบเพื่อติดตามสถานะการตรวจสอบข้อมูลบริษัท',
+            'ลงทะเบียนผู้ประกอบการเรียบร้อยแล้ว กรุณาเข้าสู่ระบบเพื่อเริ่มลงประกาศรับสมัครงาน',
         );
     }
 

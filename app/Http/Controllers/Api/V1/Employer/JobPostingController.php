@@ -48,7 +48,7 @@ final class JobPostingController extends Controller
 
         $posting = $action->execute($request->user(), $validated);
         $message = $isSubmit
-            ? 'สร้างและส่งประกาศงานเพื่อรอการตรวจสอบเรียบร้อยแล้ว'
+            ? 'สร้างและเผยแพร่ประกาศงานเรียบร้อยแล้ว'
             : 'บันทึกฉบับร่างประกาศงานเรียบร้อยแล้ว';
 
         return ApiResponse::created(new EmployerJobPostingDetailResource($posting), $message);
@@ -62,14 +62,11 @@ final class JobPostingController extends Controller
 
         Gate::authorize($isSubmit ? 'submit' : 'update', $target);
 
-        $result = $action->execute($request->user(), $target, $validated);
-        $message = match (true) {
-            $result['was_approved'] && $isSubmit => 'อัปเดตประกาศงานเรียบร้อยแล้ว ประกาศถูกนำกลับเข้าคิวรอผู้ดูแลระบบตรวจสอบใหม่',
-            $result['was_approved'] => 'บันทึกเป็นฉบับร่างเรียบร้อยแล้ว ประกาศถูกซ่อนจากหน้าเว็บไซต์ชั่วคราว',
-            $isSubmit => 'อัปเดตและส่งประกาศงานเพื่อรอการตรวจสอบเรียบร้อยแล้ว',
-            default => 'บันทึกการแก้ไขฉบับร่างเรียบร้อยแล้ว',
-        };
+        $posting = $action->execute($request->user(), $target, $validated);
+        $message = $isSubmit
+            ? 'อัปเดตและเผยแพร่ประกาศงานเรียบร้อยแล้ว'
+            : 'บันทึกเป็นฉบับร่างเรียบร้อยแล้ว';
 
-        return ApiResponse::success(new EmployerJobPostingDetailResource($result['posting']), $message);
+        return ApiResponse::success(new EmployerJobPostingDetailResource($posting), $message);
     }
 }

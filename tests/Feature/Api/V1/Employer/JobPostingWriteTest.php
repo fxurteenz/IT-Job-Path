@@ -60,6 +60,107 @@ class JobPostingWriteTest extends TestCase
         return User::factory()->employer(Company::factory()->approved()->create())->create();
     }
 
+    public function test_keyword_reuses_id_and_preserves_spelling_until_replaced(): void
+    {
+        $this->actingAs($this->approvedEmployer());
+        $role = JobRole::factory()->create();
+        $canonical = Skill::factory()->create(['name' => 'JavaScript']);
+        $keyword = Skill::factory()->create(['name' => 'JS', 'canonical_id' => $canonical->id, 'skill_category_id' => null]);
+        $this->assertNotNull($canonical->category);
+        $payload = $this->validPayload($role, [
+            ['skill_name' => ' js ', 'required_level' => 3, 'is_required' => true],
+        ], ['action' => 'submit']);
+        $id = $this->postJson(self::URL, $payload)->assertCreated()
+            ->assertJsonPath('data.status.value', 'approved')
+            ->assertJsonPath('data.skills.0.skill_id', $keyword->id)
+            ->assertJsonPath('data.skills.0.name', 'js')
+            ->assertJsonPath('data.skills.0.canonical_name', 'JavaScript')
+            ->assertJsonPath('data.skills.0.category_name', $canonical->category->name)
+            ->assertJsonPath('data.unmapped_skills_count', 0)
+            ->assertJsonPath('data.skills.0.is_mapped', true)
+            ->assertJsonPath('data.is_counted_in_stats', true)
+            ->json('data.id');
+        $this->assertDatabaseCount('skills', 2);
+        $this->assertNotNull(JobPosting::findOrFail($id)->approved_at);
+        $this->getJson(self::URL)->assertOk()->assertJsonPath('data.0.is_counted_in_stats', true)
+            ->assertJsonPath('data.0.unmapped_skills_count', 0);
+        $payload['skills'][0] = ['skill_id' => $keyword->id, 'required_level' => 4, 'is_required' => true];
+        $this->putJson(self::URL.'/'.$id, $payload)->assertOk()->assertJsonPath('data.skills.0.name', 'js')
+            ->assertJsonPath('data.unmapped_skills_count', 0);
+        $payload['skills'][] = ['skill_name' => 'New Skill', 'required_level' => 2, 'is_required' => false];
+        $this->putJson(self::URL.'/'.$id, $payload)->assertOk()->assertJsonPath('data.is_counted_in_stats', false)
+            ->assertJsonPath('data.unmapped_skills_count', 1);
+        $this->getJson(self::URL)->assertOk()->assertJsonPath('data.0.unmapped_skills_count', 1);
+        $this->getJson(self::URL.'/'.$id)->assertOk()->assertJsonPath('data.unmapped_skills_count', 1);
+        $this->assertSame(0, (int) JobRoleMonthlyStat::where('job_role_id', $role->id)->sum('posting_count'));
+    }
+
+    public function test_role_keyword_uses_canonical_category_in_detail_and_list(): void
+    {
+        $this->actingAs($this->approvedEmployer());
+        $canonical = JobRole::factory()->create();
+        $role = JobRole::factory()->create(['canonical_id' => $canonical->id, 'job_role_category_id' => null]);
+        $category = $canonical->category->name;
+        $this->postJson(self::URL, $this->validPayload($role))->assertCreated()
+            ->assertJsonPath('data.job_role.category_name', $category)
+            ->assertJsonPath('data.unmapped_skills_count', 0);
+        $this->getJson(self::URL)->assertOk()
+            ->assertJsonPath('data.0.job_role.category_name', $category);
+    }
+
+    public function test_new_terms_are_reused_with_independent_raw_names(): void
+    {
+        $user = $this->approvedEmployer();
+        $this->actingAs($user);
+        $payload = $this->validPayload(JobRole::factory()->create(), [
+            ['skill_name' => 'MySkill', 'required_level' => 3, 'is_required' => true],
+        ], ['job_role_id' => null, 'job_role_name' => 'MyRole', 'action' => 'submit']);
+        $first = $this->postJson(self::URL, $payload)->assertCreated()
+            ->assertJsonPath('data.unmapped_skills_count', 1)
+            ->assertJsonPath('data.job_role.is_available', true)
+            ->assertJsonPath('data.job_role.is_mapped', false)
+            ->assertJsonPath('data.skills.0.canonical_name', null)
+            ->assertJsonPath('data.is_counted_in_stats', false)->json('data');
+        $this->assertDatabaseHas('job_roles', ['name' => 'MyRole', 'status' => 'pending', 'requested_by' => $user->id]);
+        $this->assertDatabaseHas('skills', ['name' => 'MySkill', 'status' => 'pending', 'requested_by' => $user->id]);
+        $payload['job_role_name'] = 'myrole';
+        $payload['skills'][0]['skill_name'] = 'myskill';
+        $this->postJson(self::URL, $payload)->assertCreated()
+            ->assertJsonPath('data.job_role.id', $first['job_role']['id'])
+            ->assertJsonPath('data.job_role.name', 'myrole')
+            ->assertJsonPath('data.skills.0.skill_id', $first['skills'][0]['skill_id'])
+            ->assertJsonPath('data.skills.0.name', 'myskill');
+        $this->getJson(self::URL.'/'.$first['id'])->assertOk()
+            ->assertJsonPath('data.job_role.name', 'MyRole')
+            ->assertJsonPath('data.skills.0.name', 'MySkill');
+        $this->assertDatabaseCount('skills', 1);
+    }
+
+    public function test_combobox_rejects_conflicting_duplicate_and_blocked_terms_atomically(): void
+    {
+        $this->actingAs($this->approvedEmployer());
+        $role = JobRole::factory()->create();
+        $skill = Skill::factory()->create(['name' => 'JS']);
+        $item = ['required_level' => 3, 'is_required' => true];
+        $payload = $this->validPayload($role, [$item + ['skill_id' => $skill->id]]);
+        $this->postJson(self::URL, $payload + ['job_role_name' => 'Other'])->assertUnprocessable();
+        $this->postJson(self::URL, array_replace($payload, ['job_role_id' => null]))->assertUnprocessable();
+        foreach ([$item, $item + ['skill_id' => $skill->id, 'skill_name' => 'JS'], $item + ['skill_name' => 'js']] as $bad) {
+            $invalid = $payload;
+            $invalid['skills'][] = $bad;
+            $this->postJson(self::URL, $invalid)->assertUnprocessable();
+        }
+
+        Skill::factory()->create(['name' => 'Blocked', 'status' => ApprovalStatus::Rejected]);
+        Skill::factory()->create(['name' => 'Removed'])->delete();
+        foreach (['blocked', 'removed'] as $name) {
+            $payload['skills'] = [$item + ['skill_name' => 'Temporary'], $item + ['skill_name' => $name]];
+            $this->postJson(self::URL, $payload)->assertUnprocessable()->assertJsonPath('code', 'VALIDATION_ERROR');
+            $this->assertDatabaseMissing('skills', ['name' => 'Temporary']);
+        }
+        $this->assertDatabaseCount('job_postings', 0);
+    }
+
     public function test_guests_non_employers_and_missing_spa_session_are_rejected(): void
     {
         $role = JobRole::factory()->create();
@@ -112,7 +213,7 @@ class JobPostingWriteTest extends TestCase
         $this->assertSame($employer->id, $posting->created_by);
     }
 
-    public function test_submit_creates_pending_posting_with_synced_skill_levels_and_salary_combinations(): void
+    public function test_submit_creates_approved_posting_with_synced_skill_levels_and_salary_combinations(): void
     {
         $employer = $this->approvedEmployer();
         $role = JobRole::factory()->create();
@@ -132,8 +233,8 @@ class JobPostingWriteTest extends TestCase
                 'expires_at' => null,
             ]))
             ->assertCreated()
-            ->assertJsonPath('message', 'สร้างและส่งประกาศงานเพื่อรอการตรวจสอบเรียบร้อยแล้ว')
-            ->assertJsonPath('data.status.value', JobPostingStatus::Pending->value)
+            ->assertJsonPath('message', 'สร้างและเผยแพร่ประกาศงานเรียบร้อยแล้ว')
+            ->assertJsonPath('data.status.value', JobPostingStatus::Approved->value)
             ->assertJsonPath('data.salary_min', null)
             ->assertJsonPath('data.salary_max', 50000)
             ->assertJsonPath('data.expires_at', null)
@@ -177,25 +278,25 @@ class JobPostingWriteTest extends TestCase
             ->postJson(self::URL, $this->validPayload($role, [], ['action' => 'submit']))
             ->assertUnprocessable()
             ->assertJsonPath('code', 'VALIDATION_ERROR')
-            ->assertJsonPath('errors.skills.0', 'กรุณาระบุทักษะที่ต้องการอย่างน้อย 1 รายการก่อนส่งตรวจสอบ');
+            ->assertJsonPath('errors.skills.0', 'กรุณาระบุทักษะที่ต้องการอย่างน้อย 1 รายการก่อนเผยแพร่');
 
         $this->postJson(self::URL, $this->validPayload($role, [
             ['skill_id' => $skill->id, 'required_level' => 3, 'is_required' => false],
         ], ['action' => 'submit']))
             ->assertUnprocessable()
-            ->assertJsonPath('errors.skills.0', 'ต้องมีทักษะจำเป็นอย่างน้อย 1 รายการก่อนส่งตรวจสอบ');
+            ->assertJsonPath('errors.skills.0', 'ต้องมีทักษะจำเป็นอย่างน้อย 1 รายการก่อนเผยแพร่');
     }
 
     public function test_validation_rejects_invalid_fields_duplicates_unapproved_references_and_over_limits_in_thai(): void
     {
         $employer = $this->approvedEmployer();
         $approvedRole = JobRole::factory()->create();
-        $pendingRole = JobRole::factory()->create(['status' => ApprovalStatus::Pending]);
+        $rejectedRole = JobRole::factory()->create(['status' => ApprovalStatus::Rejected]);
         $deletedRole = JobRole::factory()->create();
         $deletedRole->delete();
 
         $approvedSkill = Skill::factory()->create();
-        $pendingSkill = Skill::factory()->pending()->create();
+        $rejectedSkill = Skill::factory()->create(['status' => ApprovalStatus::Rejected]);
         $deletedSkill = Skill::factory()->create();
         $deletedSkill->delete();
 
@@ -203,7 +304,7 @@ class JobPostingWriteTest extends TestCase
             ->postJson(self::URL, [
                 'action' => 'invalid_action',
                 'title' => str_repeat('ก', 256),
-                'job_role_id' => $pendingRole->id,
+                'job_role_id' => $rejectedRole->id,
                 'description' => str_repeat('ข', 10001),
                 'employment_type' => 'freelance',
                 'work_mode' => 'metaverse',
@@ -247,7 +348,7 @@ class JobPostingWriteTest extends TestCase
 
         // Soft-deleted job role and unapproved/deleted skills are rejected.
         $refResponse = $this->postJson(self::URL, $this->validPayload($deletedRole, [
-            ['skill_id' => $pendingSkill->id, 'required_level' => 2, 'is_required' => true],
+            ['skill_id' => $rejectedSkill->id, 'required_level' => 2, 'is_required' => true],
             ['skill_id' => $deletedSkill->id, 'required_level' => 2, 'is_required' => false],
         ]))
             ->assertUnprocessable()
@@ -272,7 +373,7 @@ class JobPostingWriteTest extends TestCase
     public static function companyAuthorizationCases(): array
     {
         return [
-            'pending company save_draft allowed' => [ApprovalStatus::Pending, 'save_draft', 201, 200],
+            'pending company save_draft forbidden' => [ApprovalStatus::Pending, 'save_draft', 403, 403],
             'pending company submit forbidden' => [ApprovalStatus::Pending, 'submit', 403, 403],
             'rejected company save_draft forbidden' => [ApprovalStatus::Rejected, 'save_draft', 403, 403],
             'rejected company submit forbidden' => [ApprovalStatus::Rejected, 'submit', 403, 403],
@@ -344,7 +445,7 @@ class JobPostingWriteTest extends TestCase
             ->assertJsonPath('code', 'CONFLICT');
     }
 
-    public function test_put_rejected_and_pending_postings_follow_metadata_state_transitions(): void
+    public function test_put_rejected_and_approved_postings_follow_metadata_state_transitions(): void
     {
         $employer = $this->approvedEmployer();
         $reviewer = User::factory()->admin()->create();
@@ -364,7 +465,7 @@ class JobPostingWriteTest extends TestCase
         $this->actingAs($employer)
             ->putJson(self::URL.'/'.$rejected->id, $this->validPayload($role, [], ['action' => 'save_draft']))
             ->assertOk()
-            ->assertJsonPath('message', 'บันทึกการแก้ไขฉบับร่างเรียบร้อยแล้ว')
+            ->assertJsonPath('message', 'บันทึกเป็นฉบับร่างเรียบร้อยแล้ว')
             ->assertJsonPath('data.status.value', JobPostingStatus::Draft->value)
             ->assertJsonPath('data.rejection_reason', 'กรุณาระบุช่องทางสมัครงานให้ชัดเจน')
             ->assertJsonPath('data.submitted_at', null)
@@ -380,13 +481,13 @@ class JobPostingWriteTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.rejection_reason', 'กรุณาระบุช่องทางสมัครงานให้ชัดเจน');
 
-        // 3. draft -> pending (submit): clears rejection_reason and sets submitted_at
+        // 3. draft -> approved (submit): clears rejection_reason and sets submitted_at
         $this->putJson(self::URL.'/'.$rejected->id, $this->validPayload($role, [
             ['skill_id' => $skillB->id, 'required_level' => 5, 'is_required' => true],
         ], ['action' => 'submit']))
             ->assertOk()
-            ->assertJsonPath('message', 'อัปเดตและส่งประกาศงานเพื่อรอการตรวจสอบเรียบร้อยแล้ว')
-            ->assertJsonPath('data.status.value', JobPostingStatus::Pending->value)
+            ->assertJsonPath('message', 'อัปเดตและเผยแพร่ประกาศงานเรียบร้อยแล้ว')
+            ->assertJsonPath('data.status.value', JobPostingStatus::Approved->value)
             ->assertJsonPath('data.rejection_reason', null)
             ->assertJsonPath('data.skills_count', 1)
             ->assertJsonPath('data.skills.0.skill_id', $skillB->id);
@@ -397,7 +498,7 @@ class JobPostingWriteTest extends TestCase
             'skill_id' => $skillA->id,
         ]);
 
-        // 4. pending -> draft (save_draft): clears submitted_at
+        // 4. approved -> draft (save_draft): clears submitted_at
         $this->putJson(self::URL.'/'.$rejected->id, $this->validPayload($role, [], ['action' => 'save_draft']))
             ->assertOk()
             ->assertJsonPath('data.status.value', JobPostingStatus::Draft->value)
@@ -407,15 +508,15 @@ class JobPostingWriteTest extends TestCase
     public static function approvedEditActions(): array
     {
         return [
-            'approved to pending via submit' => [
+            'approved to approved via submit' => [
                 'submit',
-                JobPostingStatus::Pending,
-                'อัปเดตประกาศงานเรียบร้อยแล้ว ประกาศถูกนำกลับเข้าคิวรอผู้ดูแลระบบตรวจสอบใหม่',
+                JobPostingStatus::Approved,
+                'อัปเดตและเผยแพร่ประกาศงานเรียบร้อยแล้ว',
             ],
             'approved to draft via save_draft' => [
                 'save_draft',
                 JobPostingStatus::Draft,
-                'บันทึกเป็นฉบับร่างเรียบร้อยแล้ว ประกาศถูกซ่อนจากหน้าเว็บไซต์ชั่วคราว',
+                'บันทึกเป็นฉบับร่างเรียบร้อยแล้ว',
             ],
         ];
     }
@@ -459,11 +560,11 @@ class JobPostingWriteTest extends TestCase
             ->assertOk()
             ->assertJsonPath('message', $expectedMessage)
             ->assertJsonPath('data.status.value', $expectedStatus->value)
-            ->assertJsonPath('data.approved_at', null)
+            ->assertJsonPath('data.approved_at', $action === 'submit' ? $approvedPosting->approved_at->toIso8601String() : null)
             ->assertJsonPath('data.job_role.id', $newRole->id);
 
         $fresh = $approvedPosting->fresh();
-        $this->assertNull($fresh->approved_at);
+        $this->assertEquals($action === 'submit' ? $approvedPosting->approved_at : null, $fresh->approved_at);
         $this->assertNull($fresh->reviewed_by);
         $this->assertSame($action === 'submit', $fresh->submitted_at !== null);
 
@@ -477,7 +578,7 @@ class JobPostingWriteTest extends TestCase
             (int) JobRoleSkillMonthlyStat::query()->where('job_role_id', $oldRole->id)->sum('posting_count'),
         );
         $this->assertSame(
-            0,
+            $action === 'submit' ? 1 : 0,
             (int) JobRoleMonthlyStat::query()->where('job_role_id', $newRole->id)->sum('posting_count'),
         );
     }
@@ -538,7 +639,7 @@ class JobPostingWriteTest extends TestCase
             'expires_at' => $todayDate,
         ]))
             ->assertOk()
-            ->assertJsonPath('data.status.value', JobPostingStatus::Pending->value)
+            ->assertJsonPath('data.status.value', JobPostingStatus::Approved->value)
             ->assertJsonPath('data.expires_at', "{$todayDate}T23:59:59+07:00")
             ->assertJsonPath('data.is_expired', false);
     }

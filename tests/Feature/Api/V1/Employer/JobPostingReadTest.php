@@ -45,7 +45,7 @@ class JobPostingReadTest extends TestCase
             ->assertJsonPath('meta.total', 2)
             ->assertJsonPath('meta.last_page', 2)
             ->assertJsonPath('meta.status_counts', [
-                'all' => 4, 'draft' => 3, 'pending' => 0, 'approved' => 1, 'rejected' => 0, 'closed' => 0,
+                'all' => 4, 'draft' => 3, 'approved' => 1, 'rejected' => 0, 'closed' => 0,
             ])->assertJsonPath('links.next', fn ($url) => str_contains($url, 'q=Backend'));
     }
 
@@ -86,7 +86,7 @@ class JobPostingReadTest extends TestCase
             ->assertJsonPath('data.0.job_role.is_available', false);
     }
 
-    public function test_unapproved_references_remain_visible_but_unavailable(): void
+    public function test_rejected_role_is_unavailable_but_pending_skill_remains_selectable(): void
     {
         $user = User::factory()->employer()->create();
         $job = JobPosting::factory()->for($user->company)->create(['expires_at' => now()->addDay()]);
@@ -97,7 +97,8 @@ class JobPostingReadTest extends TestCase
         $this->actingAs($user)->getJson(self::URL.'/'.$job->id)->assertOk()
             ->assertJsonPath('data.job_role.is_available', false)
             ->assertJsonPath('data.skills.0.skill_id', $skill->id)
-            ->assertJsonPath('data.skills.0.is_available', false)
+            ->assertJsonPath('data.skills.0.is_available', true)
+            ->assertJsonPath('data.skills.0.is_mapped', false)
             ->assertJsonPath('data.skills.0.is_required', false)
             ->assertJsonPath('data.is_expired', false);
     }
@@ -114,7 +115,7 @@ class JobPostingReadTest extends TestCase
     {
         return [
             [ApprovalStatus::Approved, true, true],
-            [ApprovalStatus::Pending, true, false],
+            [ApprovalStatus::Pending, false, false],
             [ApprovalStatus::Rejected, false, false],
         ];
     }
@@ -137,7 +138,6 @@ class JobPostingReadTest extends TestCase
         $permissions = [
             'view' => true,
             'update' => $draft,
-            'withdraw' => $draft,
             'submit' => $submit,
             'close' => $submit,
             'delete' => true,

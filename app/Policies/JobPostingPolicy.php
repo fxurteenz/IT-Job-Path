@@ -20,10 +20,7 @@ final class JobPostingPolicy
 
     public function create(User $user): bool
     {
-        return $this->viewAny($user) && in_array($user->company?->status, [
-            ApprovalStatus::Approved,
-            ApprovalStatus::Pending,
-        ], true);
+        return $this->viewAny($user) && $user->company?->status === ApprovalStatus::Approved;
     }
 
     public function update(User $user, JobPosting $posting): bool
@@ -36,11 +33,6 @@ final class JobPostingPolicy
         return $this->viewAny($user)
             && ($posting === null || $this->view($user, $posting))
             && $user->company?->status === ApprovalStatus::Approved;
-    }
-
-    public function withdraw(User $user, JobPosting $posting): bool
-    {
-        return $this->update($user, $posting);
     }
 
     public function close(User $user, JobPosting $posting): bool

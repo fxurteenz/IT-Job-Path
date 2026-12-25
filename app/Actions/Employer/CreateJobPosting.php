@@ -2,14 +2,18 @@
 
 namespace App\Actions\Employer;
 
+use App\Actions\Analytics\RecalculateJobRoleStats;
 use App\Enums\JobPostingStatus;
 use App\Models\JobPosting;
 use App\Models\User;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 final class CreateJobPosting
 {
+    public function __construct(private readonly ResolvePostingTerms $terms) {}
+
     /**
      * @param  array<string, mixed>  $data
      */
@@ -23,10 +27,12 @@ final class CreateJobPosting
                 ->startOfSecond()
             : null;
 
-        return DB::transaction(function () use ($user, $data, $isSubmit, $expiresAt): JobPosting {
+        $posting = DB::transaction(function () use ($user, $data, $isSubmit, $expiresAt): JobPosting {
+            $terms = $this->terms->execute($user, $data);
             $posting = JobPosting::query()->create([
                 'company_id' => $user->company_id,
-                'job_role_id' => (int) $data['job_role_id'],
+                'job_role_id' => $terms['job_role_id'],
+                'raw_job_role_name' => $terms['raw_job_role_name'],
                 'created_by' => $user->id,
                 'title' => $data['title'],
                 'description' => $data['description'],
@@ -36,39 +42,27 @@ final class CreateJobPosting
                 'salary_min' => isset($data['salary_min']) ? (int) $data['salary_min'] : null,
                 'salary_max' => isset($data['salary_max']) ? (int) $data['salary_max'] : null,
                 'positions' => (int) $data['positions'],
-                'status' => $isSubmit ? JobPostingStatus::Pending : JobPostingStatus::Draft,
+                'status' => $isSubmit ? JobPostingStatus::Approved : JobPostingStatus::Draft,
                 'submitted_at' => $isSubmit ? now() : null,
-                'approved_at' => null,
+                'approved_at' => $isSubmit ? now() : null,
                 'reviewed_by' => null,
                 'rejection_reason' => null,
                 'closed_at' => null,
                 'expires_at' => $expiresAt,
             ]);
 
-            $posting->skills()->sync($this->formatSkillPivot($data['skills'] ?? []));
+            $posting->skills()->sync($terms['pivot']);
 
-            return $posting->load([
-                'jobRole' => fn ($role) => $role->withTrashed()->with('category'),
-                'skills' => fn ($skills) => $skills->withTrashed()->with('category'),
-            ]);
-        });
-    }
+            return app(FindEmployerJobPosting::class)->execute($user, $posting->id);
+        }, attempts: 3);
 
-    /**
-     * @param  array<int, array<string, mixed>>  $skills
-     * @return array<int, array{required_level: int, is_required: bool}>
-     */
-    private function formatSkillPivot(array $skills): array
-    {
-        $pivot = [];
-
-        foreach ($skills as $item) {
-            $pivot[(int) $item['skill_id']] = [
-                'required_level' => (int) $item['required_level'],
-                'is_required' => (bool) $item['is_required'],
-            ];
+        if ($isSubmit) {
+            Cache::forget('public_overview');
+            if ($posting->is_counted_in_stats) {
+                defer(fn () => app(RecalculateJobRoleStats::class)->execute($posting->job_role_id));
+            }
         }
 
-        return $pivot;
+        return $posting;
     }
 }

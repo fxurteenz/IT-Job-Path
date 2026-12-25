@@ -7,6 +7,7 @@ use App\Models\Company;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -26,14 +27,16 @@ class RegisterEmployerTest extends TestCase
         return ['company_name' => 'บริษัท ทดสอบ', 'name' => 'สมชาย', 'email' => 'hr@example.com', 'password' => 'password', 'password_confirmation' => 'password', 'contact_phone' => '021234567'];
     }
 
-    public function test_registration_creates_pending_employer_without_login(): void
+    public function test_registration_creates_approved_employer_without_login(): void
     {
+        Cache::put('public_overview', 'stale');
         $data = $this->payload() + ['role' => 'admin', 'status' => 'approved', 'website' => 'https://example.com', 'description' => 'รายละเอียด'];
         $this->postJson('/api/v1/auth/register/employer', $data)
             ->assertCreated()
             ->assertJsonPath('data.role.value', 'employer')
-            ->assertJsonPath('data.company.status.value', 'pending')
+            ->assertJsonPath('data.company.status.value', 'approved')
             ->assertJsonMissingPath('data.password');
+        $this->assertFalse(Cache::has('public_overview'));
         $user = User::sole();
         $this->assertTrue(Hash::check('password', $user->password));
         $this->assertSame(Company::sole()->id, $user->company_id);
