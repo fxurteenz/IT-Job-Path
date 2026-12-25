@@ -15,7 +15,6 @@ import meMock from '../../mocks/auth-me.json';
  */
 
 const COMPANY_STATUS_LABELS = {
-    pending: 'รอตรวจสอบ',
     approved: 'อนุมัติแล้ว',
     rejected: 'ไม่อนุมัติ',
 };
