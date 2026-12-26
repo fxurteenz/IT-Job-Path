@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Api\V1\Admin\CompanyController;
+use App\Http\Controllers\Api\V1\Admin\JobPostingController as AdminJobPostingController;
 use App\Http\Controllers\Api\V1\Admin\StatsController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\Employer\JobPostingController;
@@ -87,6 +89,35 @@ Route::prefix('v1')->group(function (): void {
             // =========================================================================
             // [BE-1] Analytics & Post-Moderation (Stats, Companies, Job Postings)
             // =========================================================================
+            Route::controller(CompanyController::class)->group(function (): void {
+                Route::get('/companies', 'index')->name('companies.index');
+                Route::get('/companies/{company}', 'show')
+                    ->whereNumber('company')
+                    ->name('companies.show');
+
+                Route::middleware(RequireSpaSession::class)->group(function (): void {
+                    Route::post('/companies/{company}/suspend', 'suspend')
+                        ->whereNumber('company')
+                        ->name('companies.suspend');
+                    Route::post('/companies/{company}/restore', 'restore')
+                        ->whereNumber('company')
+                        ->name('companies.restore');
+                });
+            });
+
+            Route::controller(AdminJobPostingController::class)->group(function (): void {
+                Route::get('/job-postings', 'index')->name('job-postings.index');
+                Route::get('/job-postings/{jobPosting}', 'show')
+                    ->whereNumber('jobPosting')
+                    ->name('job-postings.show');
+
+                Route::middleware(RequireSpaSession::class)->group(function (): void {
+                    Route::post('/job-postings/{jobPosting}/reject', 'reject')
+                        ->whereNumber('jobPosting')
+                        ->name('job-postings.reject');
+                });
+            });
+
             Route::middleware(RequireSpaSession::class)->group(function (): void {
                 Route::post('/stats/recalculate', StatsController::class)->name('stats.recalculate');
             });
