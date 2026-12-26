@@ -82,4 +82,86 @@ class MasterDataTest extends TestCase
         $this->getJson('/api/v1/public/skills?q[]=test')->assertUnprocessable()
             ->assertJsonPath('errors.q.0', 'คำค้นต้องเป็นข้อความ');
     }
+
+    public function test_skills_and_job_roles_expose_active_keywords_search_by_keyword_and_sum_keyword_postings(): void
+    {
+        $skillCat = SkillCategory::factory()->create(['slug' => 'software']);
+        $jsCanonical = Skill::factory()->for($skillCat, 'category')->create([
+            'name' => 'JavaScript',
+            'slug' => 'javascript',
+        ]);
+        $jsAlias = Skill::factory()->create([
+            'skill_category_id' => null,
+            'canonical_id' => $jsCanonical->id,
+            'name' => 'JS',
+            'status' => ApprovalStatus::Approved,
+        ]);
+        $ecmaAlias = Skill::factory()->create([
+            'skill_category_id' => null,
+            'canonical_id' => $jsCanonical->id,
+            'name' => 'ECMAScript',
+            'status' => ApprovalStatus::Approved,
+        ]);
+        Skill::factory()->create([
+            'skill_category_id' => null,
+            'canonical_id' => $jsCanonical->id,
+            'name' => 'Rejected JS Alias',
+            'status' => ApprovalStatus::Rejected,
+        ]);
+        $deletedSkillAlias = Skill::factory()->create([
+            'skill_category_id' => null,
+            'canonical_id' => $jsCanonical->id,
+            'name' => 'Deleted JS Alias',
+            'status' => ApprovalStatus::Approved,
+        ]);
+        $deletedSkillAlias->delete();
+
+        $this->getJson('/api/v1/public/skills?q=ECMA')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $jsCanonical->id)
+            ->assertJsonPath('data.0.keywords', [
+                ['id' => $ecmaAlias->id, 'name' => 'ECMAScript'],
+                ['id' => $jsAlias->id, 'name' => 'JS'],
+            ]);
+
+        $roleCat = JobRoleCategory::factory()->create(['slug' => 'it-digital']);
+        $backendCanonical = JobRole::factory()->for($roleCat, 'category')->create([
+            'name' => 'Backend Developer',
+            'slug' => 'backend-developer',
+        ]);
+        $nodeKeywordRole = JobRole::factory()->create([
+            'job_role_category_id' => null,
+            'canonical_id' => $backendCanonical->id,
+            'name' => 'Node.js Backend Developer',
+            'status' => ApprovalStatus::Approved,
+        ]);
+        $deletedRoleAlias = JobRole::factory()->create([
+            'job_role_category_id' => null,
+            'canonical_id' => $backendCanonical->id,
+            'name' => 'Old Backend Alias',
+            'status' => ApprovalStatus::Approved,
+        ]);
+        $deletedRoleAlias->delete();
+
+        // 1 direct counted posting + 1 keyword-role counted posting (with keyword skill) = 2 total
+        JobPosting::factory()->for($backendCanonical)->approved()->create()
+            ->skills()->attach($jsCanonical, ['required_level' => 3, 'is_required' => true]);
+
+        JobPosting::factory()->for($nodeKeywordRole)->approved()->create()
+            ->skills()->attach($jsAlias, ['required_level' => 4, 'is_required' => true]);
+
+        // Posting on soft-deleted keyword role must not be counted
+        JobPosting::factory()->for($deletedRoleAlias)->approved()->create()
+            ->skills()->attach($jsCanonical, ['required_level' => 3, 'is_required' => true]);
+
+        $this->getJson('/api/v1/public/job-roles?q=Node.js')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $backendCanonical->id)
+            ->assertJsonPath('data.0.keywords', [
+                ['id' => $nodeKeywordRole->id, 'name' => 'Node.js Backend Developer'],
+            ])
+            ->assertJsonPath('data.0.total_approved_postings', 2);
+    }
 }
