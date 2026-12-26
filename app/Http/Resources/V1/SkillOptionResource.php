@@ -25,6 +25,10 @@ final class SkillOptionResource extends JsonResource
             'slug' => $this->slug,
             'description' => $this->description,
             'category' => $this->category->only(['id', 'name', 'slug', 'sort_order']),
+            'keywords' => $this->keywords->map(fn (Skill $keyword): array => [
+                'id' => $keyword->id,
+                'name' => $keyword->name,
+            ])->values()->all(),
             // ป้องกัน JsonResource เรียงคีย์ตัวเลขใหม่เป็น 0–4
             'level_descriptions' => (object) $levels,
         ];

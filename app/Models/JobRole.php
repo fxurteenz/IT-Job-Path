@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 
 #[Fillable([
     'job_role_category_id',
@@ -150,6 +151,37 @@ class JobRole extends Model
         return $query
             ->where('status', ApprovalStatus::Pending)
             ->whereNull('canonical_id');
+    }
+
+    /**
+     * Select `total_approved_postings` summing counted postings across both the canonical role
+     * and all active mapped keyword roles pointing to it.
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeWithTotalApprovedPostings(Builder $query): Builder
+    {
+        return $query
+            ->select('job_roles.*')
+            ->selectSub(
+                JobPosting::query()
+                    ->countedInStats()
+                    ->selectRaw('COUNT(*)')
+                    ->where(function (Builder $postingQuery): void {
+                        $postingQuery
+                            ->whereColumn('job_postings.job_role_id', 'job_roles.id')
+                            ->orWhereExists(function (QueryBuilder $kwSub): void {
+                                $kwSub->selectRaw('1')
+                                    ->from('job_roles as kw_roles')
+                                    ->whereColumn('kw_roles.id', 'job_postings.job_role_id')
+                                    ->whereColumn('kw_roles.canonical_id', 'job_roles.id')
+                                    ->whereNull('kw_roles.deleted_at')
+                                    ->where('kw_roles.status', ApprovalStatus::Approved->value);
+                            });
+                    }),
+                'total_approved_postings',
+            );
     }
 
     public function effectiveCanonicalId(): int

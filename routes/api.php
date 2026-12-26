@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\Employer\JobPostingController;
 use App\Http\Controllers\Api\V1\Employer\JobPostingLifecycleController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\Public\JobRoleController;
+use App\Http\Controllers\Api\V1\Public\OverviewController;
 use App\Http\Controllers\Api\V1\Public\SkillController;
 use App\Http\Middleware\RequireSpaSession;
 use Illuminate\Support\Facades\Route;
@@ -25,8 +26,9 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('v1')->group(function (): void {
     Route::get('/health', HealthController::class)->name('api.v1.health');
 
-    // Public endpoints (นักศึกษาและบุคคลทั่วไป: ดู Job Roles, สถิติ Skill, ค้นหาประกาศงาน)
+    // Public endpoints (นักศึกษาและบุคคลทั่วไป: ดูภาพรวมหน้าแรก, Job Roles, สถิติ Skill)
     Route::prefix('public')->name('api.v1.public.')->group(function (): void {
+        Route::get('/overview', OverviewController::class)->name('overview');
         Route::get('/job-roles', [JobRoleController::class, 'index'])->name('job-roles.index');
         Route::get('/job-roles/{slug}/skills', [JobRoleController::class, 'skills'])->name('job-roles.skills');
         Route::get('/skills', [SkillController::class, 'index'])->name('skills.index');
