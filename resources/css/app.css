@@ -56,6 +56,196 @@
     --radius-md: 0.5rem;
     --radius-lg: 0.75rem;
     --radius-xl: 1rem;
+
+    /*
+     * ธีมสีมหาวิทยาลัยราชภัฏบุรีรัมย์ (ม่วง–เหลือง, เหลือง = ดอกราชพฤกษ์ ต้นไม้ประจำมหาวิทยาลัย)
+     * ใช้เฉพาะหน้าแรกในตอนนี้ — จัดสัดส่วนตามหลัก 60-30-10
+     *   60% bru-mist / surface  พื้นเนื้อหา
+     *   30% bru-purple  แผงภาพประกอบ Hero, หลอด EXP/ความพร้อม, ปุ่มเลเวลที่เลือก, ชื่อตำแหน่งในหัวข้อ
+     *   bru-ink = ถ่านเกือบเทา ใช้กับตัวอักษรเท่านั้น (ไม่ใช้เป็นขอบ/เงา)
+     *   10% bru-gold  ปุ่มหลัก, คำเน้น, แถบวิ่ง, เหรียญอันดับ 1
+     * สีระดับ 1–5 และ success เป็นสีของข้อมูล ไม่นับใน 60-30-10 และห้ามใช้ตกแต่ง
+     * ยังไม่พบคู่มือ CI ทางการ — ถ้าได้รหัสสีจริง ให้แก้ค่าตรงนี้ที่เดียว
+     * คอนทราสต์: surface บน bru-purple 10.0:1, bru-gold บน bru-purple 6.3:1 (ใช้เป็นกรอบ focus บนพื้นม่วง),
+     * bru-ink บน bru-gold 10.9:1, บน bru-mist 16.4:1, บน surface 17.4:1, บน muted / success-soft / warning-soft ≥ 15:1
+     */
+    --font-display: 'Mitr', 'IBM Plex Sans Thai', ui-sans-serif, system-ui, sans-serif;
+
+    --color-bru-purple: oklch(40% 0.16 305);
+    --color-bru-ink: oklch(22% 0.012 300);
+    --color-bru-gold: oklch(85% 0.165 90);
+    --color-bru-mist: oklch(98% 0.004 300);
+    --color-bru-lilac-100: oklch(95% 0.03 305);
+    --color-bru-lilac-200: oklch(89% 0.055 305);
+    --color-bru-lilac-300: oklch(82% 0.08 305);
+    --color-bru-lilac-400: oklch(75% 0.11 305);
+
+    /*
+     * ปุ่ม/การ์ดนูน 3 มิติแบบเกม: ไม่มีขอบดำ ความลึกมาจาก "ขอบล่าง" ที่เข้มกว่าสีตัวเอง
+     *   พื้นขาว → ขอบ bru-line + ขอบล่าง bru-line-deep (สีเงาตั้งต้น)
+     *   พื้นเหลือง → shadow-bru-gold-deep, พื้นม่วง → shadow-bru-purple-deep
+     * ใช้ shadow-chunky-* คู่กับ shadow-<สี> เมื่อพื้นไม่ใช่สีขาว; กดแล้ว active:translate-y-1 + active:shadow-chunky-press
+     */
+    --color-bru-gold-deep: oklch(68% 0.15 75);
+    --color-bru-purple-deep: oklch(30% 0.14 305);
+    --color-bru-line: oklch(90% 0.012 300);
+    --color-bru-line-deep: oklch(84% 0.02 300);
+
+    --shadow-chunky-press: 0 1px 0 0 var(--color-bru-line-deep);
+    --shadow-chunky-sm: 0 3px 0 0 var(--color-bru-line-deep);
+    --shadow-chunky: 0 5px 0 0 var(--color-bru-line-deep);
+    --shadow-chunky-lg: 0 8px 0 0 var(--color-bru-line-deep);
+
+    /*
+     * ใช้ผ่าน motion-safe:animate-* เท่านั้น เพื่อเคารพการตั้งค่าลดการเคลื่อนไหว
+     * ที่วนไม่จบมีแค่ float / marquee และหยุดได้ด้วยปุ่ม "หยุดภาพเคลื่อนไหว" (WCAG 2.2.2)
+     * แสงวาบ: shine วิ่ง 3 รอบแล้วหยุด, sweep วาบครั้งเดียวต่อการชี้/โฟกัส
+     * ส่วนที่มีแสงวาบต้องใส่ opacity-0 ไว้ — จะมองเห็นเฉพาะตอนอนิเมชันกำลังเล่น
+     */
+    --animate-float: quest-float 6s ease-in-out infinite;
+    --animate-float-slow: quest-float 9s ease-in-out infinite;
+    --animate-marquee: quest-marquee 45s linear infinite;
+    --animate-pop-in: quest-pop-in 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    --animate-shine: quest-shine 2.8s ease-in-out 3;
+    --animate-sweep: quest-sweep 0.8s ease-out 1;
+    --animate-slot-in: quest-slot-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    --animate-ding: quest-ding 0.6s ease-out both;
+    --animate-sparkle: quest-sparkle 0.9s ease-out both;
+    --animate-confetti: quest-confetti 2.2s cubic-bezier(0.2, 0.6, 0.4, 1) forwards;
+
+    @keyframes quest-float {
+        0%,
+        100% {
+            transform: translateY(0);
+        }
+        50% {
+            transform: translateY(-14px);
+        }
+    }
+
+    @keyframes quest-marquee {
+        from {
+            transform: translateX(0);
+        }
+        to {
+            transform: translateX(-50%);
+        }
+    }
+
+    @keyframes quest-pop-in {
+        0% {
+            opacity: 0;
+            transform: translateY(18px) scale(0.85);
+        }
+        100% {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+    }
+
+    @keyframes quest-shine {
+        0%,
+        60% {
+            opacity: 1;
+            transform: translateX(-120%) skewX(-20deg);
+        }
+        100% {
+            opacity: 1;
+            transform: translateX(320%) skewX(-20deg);
+        }
+    }
+
+    /* ตู้สล็อตชื่อตำแหน่งงาน: หล่นลงมาจากด้านบน */
+    @keyframes quest-slot-in {
+        from {
+            opacity: 0;
+            transform: translateY(-110%);
+            filter: blur(3px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+            filter: blur(0);
+        }
+    }
+
+    /* สกอร์บอร์ด "ติ๊ง!" */
+    @keyframes quest-ding {
+        0%,
+        100% {
+            transform: scale(1);
+        }
+        35% {
+            transform: scale(1.2);
+        }
+        65% {
+            transform: scale(0.95);
+        }
+    }
+
+    /* ประกายรอบตัวเลข — ทิศทางมาจาก --sx / --sy, element ต้องมี opacity-0 */
+    @keyframes quest-sparkle {
+        0% {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(0);
+        }
+        60% {
+            opacity: 1;
+            transform: translate(calc(-50% + var(--sx)), calc(-50% + var(--sy))) scale(1);
+        }
+        100% {
+            opacity: 0;
+            transform: translate(calc(-50% + var(--sx) * 1.3), calc(-50% + var(--sy) * 1.3))
+                scale(0.4);
+        }
+    }
+
+    /* พลุกระดาษ — ทิศทาง/การหมุนมาจาก --confetti-x / --confetti-r */
+    @keyframes quest-confetti {
+        from {
+            opacity: 1;
+            transform: translate3d(0, -5vh, 0) rotate(0deg);
+        }
+        to {
+            opacity: 1;
+            transform: translate3d(var(--confetti-x), 105vh, 0) rotate(var(--confetti-r));
+        }
+    }
+
+    @keyframes quest-sweep {
+        from {
+            opacity: 1;
+            transform: translateX(-120%) skewX(-20deg);
+        }
+        to {
+            opacity: 1;
+            transform: translateX(420%) skewX(-20deg);
+        }
+    }
+}
+
+/* พื้นหลังลายจุดของ Hero หน้าแรก */
+@utility bg-bru-dots {
+    background-image: radial-gradient(
+        color-mix(in oklch, var(--color-surface) 22%, transparent) 1.5px,
+        transparent 1.5px
+    );
+    background-size: 22px 22px;
+}
+
+/* พื้นหลังลายตารางของส่วนเนื้อหาหน้าแรก */
+@utility bg-bru-grid {
+    background-image:
+        linear-gradient(
+            color-mix(in oklch, var(--color-bru-ink) 6%, transparent) 1px,
+            transparent 1px
+        ),
+        linear-gradient(
+            90deg,
+            color-mix(in oklch, var(--color-bru-ink) 6%, transparent) 1px,
+            transparent 1px
+        );
+    background-size: 32px 32px;
 }
 
 @layer base {
@@ -93,4 +283,14 @@
         border: 0;
         white-space: nowrap;
     }
+}
+
+/*
+ * ปุ่ม "หยุดภาพเคลื่อนไหว" บนหน้าแรกตั้ง data-motion="paused" ที่ราก
+ * ปิดอนิเมชันทั้งหมด (ไม่ใช่แค่ pause) เพื่อให้ทุกชิ้นอยู่ในสภาพสุดท้ายที่มองเห็นได้
+ */
+[data-motion='paused'] *,
+[data-motion='paused'] *::before,
+[data-motion='paused'] *::after {
+    animation: none !important;
 }
