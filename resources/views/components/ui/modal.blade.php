@@ -2,13 +2,14 @@
     'id',
     'title',
     'closedby' => 'any',
+    'maxWidth' => 'max-w-lg',
 ])
 
 <dialog
     id="{{ $id }}"
     closedby="{{ $closedby }}"
     aria-labelledby="{{ $id }}-title"
-    {{ $attributes->merge(['class' => 'm-auto w-full max-w-lg rounded-xl border border-border bg-surface p-0 text-foreground shadow-xl']) }}
+    {{ $attributes->merge(['class' => "m-auto w-full {$maxWidth} rounded-xl border border-border bg-surface p-0 text-foreground shadow-xl"]) }}
 >
     <div class="border-border flex items-center justify-between border-b px-6 py-4">
         <h1 id="{{ $id }}-title" class="text-foreground text-lg font-semibold">{{ $title }}</h1>
