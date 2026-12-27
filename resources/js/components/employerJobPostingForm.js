@@ -20,6 +20,15 @@ export const MAX_SKILLS = 15;
 export const DESCRIPTION_MAX_LENGTH = 10000;
 const DEFAULT_SKILL_LEVEL = 3;
 
+/** ป้ายระดับความเชี่ยวชาญแบบกระชับสำหรับแสดงบนการ์ดและใน Modal เลือก/แก้ไขทักษะ */
+export const SKILL_CARD_LEVELS = [
+    { value: 1, shortName: 'พื้นฐาน', label: '1: พื้นฐาน' },
+    { value: 2, shortName: 'พอใช้', label: '2: พอใช้' },
+    { value: 3, shortName: 'ปฏิบัติงานได้', label: '3: ปฏิบัติงานได้' },
+    { value: 4, shortName: 'ชำนาญ', label: '4: ชำนาญ' },
+    { value: 5, shortName: 'เชี่ยวชาญ', label: '5: เชี่ยวชาญ' },
+];
+
 const DEFAULT_LEVEL_DESCRIPTIONS = {
     1: 'เข้าใจแนวคิดและหลักการพื้นฐาน สามารถปฏิบัติงานตามคำแนะนำได้',
     2: 'ปฏิบัติงานพื้นฐานตามขั้นตอนที่กำหนดได้ภายใต้การดูแลเบื้องต้น',
@@ -106,12 +115,14 @@ export function employerJobPostingForm({ mode, postingId = null, listUrl, create
         jobRoleOpen: false,
         jobRoleActiveIndex: -1,
 
-        // Combobox ทักษะ + รายการทักษะที่เลือก
+        // รายการทักษะที่เลือก + State สำหรับ Modal เลือกทักษะ 3 ขั้นตอน และ Modal แก้ไขรายใบ
         selectedSkills: [],
-        skillSearch: '',
-        skillCategory: '',
-        skillListboxOpen: false,
-        skillActiveIndex: -1,
+        wizardStep: 1, // 1: เลือกหมวดหมู่ | 2: เลือกทักษะ | 3: กำหนดระดับความเชี่ยวชาญ
+        wizardCategorySlug: '',
+        wizardSearch: '',
+        wizardDraftSkills: [],
+        editingSkillIndex: null,
+        editingSkillDraft: null,
 
         errors: {},
 
@@ -122,6 +133,7 @@ export function employerJobPostingForm({ mode, postingId = null, listUrl, create
         employmentTypeOptions: EMPLOYMENT_TYPE_OPTIONS,
         workModeOptions: WORK_MODE_OPTIONS,
         skillLevelOptions: SKILL_LEVEL_OPTIONS,
+        skillCardLevels: SKILL_CARD_LEVELS,
         maxSkills: MAX_SKILLS,
         descriptionMaxLength: DESCRIPTION_MAX_LENGTH,
 
@@ -445,7 +457,7 @@ export function employerJobPostingForm({ mode, postingId = null, listUrl, create
             return formatSalary(this.form.salary_min, this.form.salary_max);
         },
 
-        // ---------------- Combobox 2: ทักษะ (Section 3 Skill Combobox) ----------------
+        // ---------------- Section 3: ทักษะ (3-Step Wizard & Read-Only Cards) ----------------
 
         get skillCategories() {
             const categories = new Map();
@@ -497,62 +509,6 @@ export function employerJobPostingForm({ mode, postingId = null, listUrl, create
             return options;
         },
 
-        get filteredSkillOptions() {
-            const keyword = this.skillSearch.trim().toLowerCase();
-
-            return this.allSkillOptions.filter(
-                (opt) =>
-                    (!this.skillCategory || opt.category?.slug === this.skillCategory) &&
-                    (!keyword ||
-                        opt.name.toLowerCase().includes(keyword) ||
-                        opt.canonical_name.toLowerCase().includes(keyword) ||
-                        opt.description.toLowerCase().includes(keyword))
-            );
-        },
-
-        get trimmedSkillSearch() {
-            return this.skillSearch.trim();
-        },
-
-        get canCreateCustomSkill() {
-            const q = this.trimmedSkillSearch;
-            if (!q) {
-                return false;
-            }
-
-            const lower = q.toLowerCase();
-
-            return !this.allSkillOptions.some((opt) => opt.name.toLowerCase() === lower);
-        },
-
-        get customSkillOptionLabel() {
-            return this.isCustomSkillAlreadyAdded(this.trimmedSkillSearch)
-                ? `เพิ่มคำว่า '${this.trimmedSkillSearch}' แล้ว`
-                : `+ ใช้คำว่า '${this.trimmedSkillSearch}' (รายการใหม่)`;
-        },
-
-        skillOptionAriaLabel(opt) {
-            return this.isSkillOptionSelected(opt)
-                ? `เลือกทักษะ ${opt.display_label} แล้ว`
-                : `เพิ่มทักษะ ${opt.display_label}`;
-        },
-
-        get skillTotalListboxItems() {
-            return this.filteredSkillOptions.length + (this.canCreateCustomSkill ? 1 : 0);
-        },
-
-        get skillActiveDescendant() {
-            if (!this.skillListboxOpen || this.skillActiveIndex < 0) {
-                return null;
-            }
-
-            if (this.skillActiveIndex < this.filteredSkillOptions.length) {
-                return `skill-opt-${this.skillActiveIndex}`;
-            }
-
-            return this.canCreateCustomSkill ? 'skill-opt-custom' : null;
-        },
-
         get isSkillLimitReached() {
             return this.selectedSkills.length >= MAX_SKILLS;
         },
@@ -565,15 +521,109 @@ export function employerJobPostingForm({ mode, postingId = null, listUrl, create
             return this.selectedSkills.filter((item) => !item.is_available).length;
         },
 
-        isSkillOptionSelected(opt) {
-            return this.selectedSkills.some(
+        skillCardLevelLabel(level) {
+            return SKILL_CARD_LEVELS.find((opt) => opt.value === level)?.label ?? `${level}`;
+        },
+
+        skillCardLevelShortName(level) {
+            return SKILL_CARD_LEVELS.find((opt) => opt.value === level)?.shortName ?? '';
+        },
+
+        levelDescriptionFor(item, level) {
+            if (!item) {
+                return '';
+            }
+
+            const key = String(level ?? item.required_level);
+
+            return item.level_descriptions?.[key] ?? DEFAULT_LEVEL_DESCRIPTIONS[key] ?? '';
+        },
+
+        levelDescription(item) {
+            return this.levelDescriptionFor(item, item?.required_level);
+        },
+
+        levelLabel(level) {
+            return SKILL_LEVEL_OPTIONS.find((option) => option.value === level)?.label ?? '';
+        },
+
+        // ---- Modal 3 ขั้นตอน (Skill Wizard) ----
+
+        get activeWizardCategory() {
+            return this.skillCategories.find((cat) => cat.slug === this.wizardCategorySlug) ?? null;
+        },
+
+        get isWizardLimitReached() {
+            return this.wizardDraftSkills.length >= MAX_SKILLS;
+        },
+
+        get wizardRequiredCount() {
+            return this.wizardDraftSkills.filter((item) => item.is_required).length;
+        },
+
+        get wizardCustomDraftSkills() {
+            return this.wizardDraftSkills.filter(
+                (item) => !item.category_slug && !item.category_name
+            );
+        },
+
+        get trimmedWizardSearch() {
+            return this.wizardSearch.trim();
+        },
+
+        get wizardFilteredOptions() {
+            const keyword = this.trimmedWizardSearch.toLowerCase();
+            const filterByCategory = this.wizardStep === 2 && Boolean(this.wizardCategorySlug);
+
+            return this.allSkillOptions.filter(
+                (opt) =>
+                    (!filterByCategory || opt.category?.slug === this.wizardCategorySlug) &&
+                    (!keyword ||
+                        opt.name.toLowerCase().includes(keyword) ||
+                        opt.canonical_name.toLowerCase().includes(keyword) ||
+                        opt.description.toLowerCase().includes(keyword))
+            );
+        },
+
+        get canCreateWizardCustomSkill() {
+            const q = this.trimmedWizardSearch;
+            if (!q) {
+                return false;
+            }
+
+            const lower = q.toLowerCase();
+
+            return !this.allSkillOptions.some((opt) => opt.name.toLowerCase() === lower);
+        },
+
+        get wizardCustomSkillButtonLabel() {
+            return this.isWizardCustomSkillAdded(this.trimmedWizardSearch)
+                ? `เลือกทักษะ '${this.trimmedWizardSearch}' ไว้แล้ว`
+                : `+ เพิ่มทักษะใหม่ '${this.trimmedWizardSearch}' (รายการใหม่)`;
+        },
+
+        wizardCategoryTotalCount(category) {
+            return this.allSkillOptions.filter((opt) => opt.category?.slug === category.slug)
+                .length;
+        },
+
+        wizardCategorySelectedCount(category) {
+            return this.wizardDraftSkills.filter(
+                (item) =>
+                    item.category_slug === category.slug ||
+                    (Boolean(item.category_name) && item.category_name === category.name)
+            ).length;
+        },
+
+        isWizardOptionSelected(opt) {
+            return this.wizardDraftSkills.some(
                 (item) =>
                     (item.skill_id !== null && item.skill_id === opt.skill_id) ||
                     item.name.toLowerCase() === opt.name.toLowerCase()
             );
         },
 
-        isCustomSkillAlreadyAdded(rawName) {
+        isWizardCustomSkillAdded(rawName) {
             const lower = String(rawName ?? '')
                 .trim()
                 .toLowerCase();
@@ -581,136 +631,221 @@ export function employerJobPostingForm({ mode, postingId = null, listUrl, create
                 return false;
             }
 
-            return this.selectedSkills.some((item) => item.name.toLowerCase() === lower);
+            return this.wizardDraftSkills.some((item) => item.name.toLowerCase() === lower);
         },
 
-        onSkillSearchInput() {
-            this.skillListboxOpen = true;
-            this.skillActiveIndex = 0;
+        openSkillWizardModal() {
+            this.wizardDraftSkills = this.selectedSkills.map((item) => ({ ...item }));
+            this.wizardStep = 1;
+            this.wizardCategorySlug = '';
+            this.wizardSearch = '';
+            this.$refs.skillWizardDialog?.showModal();
         },
 
-        onSkillKeydown(event) {
-            const total = this.skillTotalListboxItems;
+        closeSkillWizardModal() {
+            this.$refs.skillWizardDialog?.close();
+        },
 
-            if (event.key === 'ArrowDown') {
-                event.preventDefault();
-                this.skillListboxOpen = true;
-                if (total > 0) {
-                    this.skillActiveIndex = (this.skillActiveIndex + 1) % total;
-                }
+        onSkillWizardClosed() {
+            this.wizardSearch = '';
+        },
+
+        openWizardCategory(slug) {
+            this.wizardCategorySlug = slug;
+            this.wizardSearch = '';
+            this.wizardStep = 2;
+        },
+
+        backToWizardCategories() {
+            this.wizardSearch = '';
+            this.wizardStep = 1;
+        },
+
+        goToWizardStep(step) {
+            if (step === 1) {
+                this.wizardSearch = '';
+                this.wizardStep = 1;
                 return;
             }
 
-            if (event.key === 'ArrowUp') {
-                event.preventDefault();
-                this.skillListboxOpen = true;
-                if (total > 0) {
-                    this.skillActiveIndex =
-                        this.skillActiveIndex <= 0 ? total - 1 : this.skillActiveIndex - 1;
-                }
+            if (step === 2 && this.wizardCategorySlug) {
+                this.wizardSearch = '';
+                this.wizardStep = 2;
                 return;
             }
 
-            if (event.key === 'Escape') {
-                if (this.skillListboxOpen) {
-                    event.preventDefault();
-                    this.skillListboxOpen = false;
-                    this.skillActiveIndex = -1;
-                }
-                return;
-            }
-
-            if (event.key === 'Enter') {
-                event.preventDefault();
-                if (total === 0) {
-                    return;
-                }
-
-                const idx = this.skillActiveIndex >= 0 ? this.skillActiveIndex : 0;
-                if (idx < this.filteredSkillOptions.length) {
-                    this.addSkillOption(this.filteredSkillOptions[idx]);
-                } else if (this.canCreateCustomSkill) {
-                    this.addCustomSkill();
-                }
+            if (step === 3 && this.wizardDraftSkills.length > 0) {
+                this.wizardSearch = '';
+                this.wizardStep = 3;
             }
         },
 
-        addSkillOption(opt) {
-            if (this.isSkillOptionSelected(opt) || this.isSkillLimitReached) {
+        backFromWizardStep3() {
+            this.wizardSearch = '';
+            this.wizardStep = this.wizardCategorySlug ? 2 : 1;
+        },
+
+        toggleWizardSkillOption(opt) {
+            const existingIndex = this.wizardDraftSkills.findIndex(
+                (item) =>
+                    (item.skill_id !== null && item.skill_id === opt.skill_id) ||
+                    item.name.toLowerCase() === opt.name.toLowerCase()
+            );
+
+            if (existingIndex >= 0) {
+                this.wizardDraftSkills.splice(existingIndex, 1);
                 return;
             }
 
-            this.selectedSkills.push({
+            if (this.isWizardLimitReached) {
+                return;
+            }
+
+            const previous = this.selectedSkills.find(
+                (item) =>
+                    (item.skill_id !== null && item.skill_id === opt.skill_id) ||
+                    item.name.toLowerCase() === opt.name.toLowerCase()
+            );
+
+            this.wizardDraftSkills.push({
                 uid: `id-${opt.skill_id}`,
                 skill_id: opt.skill_id,
                 skill_name: null,
                 name: opt.name,
                 canonical_name: opt.canonical_name,
+                category_slug: opt.category?.slug ?? '',
                 category_name: opt.category?.name ?? '',
                 level_descriptions: opt.level_descriptions ?? null,
-                required_level: DEFAULT_SKILL_LEVEL,
-                is_required: true,
+                required_level: previous?.required_level ?? DEFAULT_SKILL_LEVEL,
+                is_required: previous?.is_required ?? true,
                 is_mapped: true,
                 is_available: true,
             });
-            this.skillSearch = '';
-            this.skillActiveIndex = -1;
-            this.clearSkillErrors();
-            this.isDirty = true;
         },
 
-        addCustomSkill() {
-            const name = this.trimmedSkillSearch;
-            if (!name || this.isCustomSkillAlreadyAdded(name) || this.isSkillLimitReached) {
+        addWizardCustomSkill() {
+            const name = this.trimmedWizardSearch;
+            if (!name || this.isWizardCustomSkillAdded(name) || this.isWizardLimitReached) {
                 return;
             }
 
-            this.selectedSkills.push({
+            const previous = this.selectedSkills.find(
+                (item) => item.name.toLowerCase() === name.toLowerCase()
+            );
+
+            this.wizardDraftSkills.push({
                 uid: `new-${name.toLowerCase()}`,
                 skill_id: null,
                 skill_name: name,
                 name,
                 canonical_name: null,
+                category_slug: '',
                 category_name: '',
                 level_descriptions: null,
-                required_level: DEFAULT_SKILL_LEVEL,
-                is_required: true,
+                required_level: previous?.required_level ?? DEFAULT_SKILL_LEVEL,
+                is_required: previous?.is_required ?? true,
                 is_mapped: false,
                 is_available: true,
             });
-            this.skillSearch = '';
-            this.skillActiveIndex = -1;
+            this.wizardSearch = '';
+        },
+
+        onWizardSearchEnter() {
+            if (
+                this.canCreateWizardCustomSkill &&
+                !this.isWizardCustomSkillAdded(this.trimmedWizardSearch) &&
+                !this.isWizardLimitReached
+            ) {
+                this.addWizardCustomSkill();
+                return;
+            }
+
+            if (this.wizardFilteredOptions.length === 1) {
+                this.toggleWizardSkillOption(this.wizardFilteredOptions[0]);
+            }
+        },
+
+        removeWizardDraftSkill(index) {
+            this.wizardDraftSkills.splice(index, 1);
+        },
+
+        setWizardSkillLevel(index, level) {
+            if (this.wizardDraftSkills[index]) {
+                this.wizardDraftSkills[index].required_level = level;
+            }
+        },
+
+        setWizardSkillRequired(index, isRequired) {
+            if (this.wizardDraftSkills[index]) {
+                this.wizardDraftSkills[index].is_required = isRequired;
+            }
+        },
+
+        confirmWizardSelection() {
+            this.selectedSkills = this.wizardDraftSkills.map((item) => ({ ...item }));
             this.clearSkillErrors();
             this.isDirty = true;
+            this.closeSkillWizardModal();
         },
+
+        // ---- Modal แก้ไขรายละเอียดทักษะรายใบ ----
+
+        openEditSkillModal(index) {
+            const target = this.selectedSkills[index];
+            if (!target) {
+                return;
+            }
+
+            this.editingSkillIndex = index;
+            this.editingSkillDraft = { ...target };
+            this.$refs.skillEditDialog?.showModal();
+        },
+
+        closeEditSkillModal() {
+            this.$refs.skillEditDialog?.close();
+        },
+
+        onEditSkillModalClosed() {
+            this.editingSkillIndex = null;
+            this.editingSkillDraft = null;
+        },
+
+        setEditingSkillLevel(level) {
+            if (this.editingSkillDraft) {
+                this.editingSkillDraft.required_level = level;
+            }
+        },
+
+        setEditingSkillRequired(isRequired) {
+            if (this.editingSkillDraft) {
+                this.editingSkillDraft.is_required = isRequired;
+            }
+        },
+
+        saveEditedSkill() {
+            if (this.editingSkillIndex === null || !this.editingSkillDraft) {
+                return;
+            }
+
+            const index = this.editingSkillIndex;
+            if (this.selectedSkills[index]) {
+                this.selectedSkills[index].required_level = this.editingSkillDraft.required_level;
+                this.selectedSkills[index].is_required = this.editingSkillDraft.is_required;
+                delete this.errors[`skills.${index}.required_level`];
+                delete this.errors[`skills.${index}.is_required`];
+                delete this.errors.skills;
+                this.isDirty = true;
+            }
+
+            this.closeEditSkillModal();
+        },
+
+        // ---- การจัดการรายการบนหน้าหลักและข้อผิดพลาด ----
 
         removeSkill(index) {
             this.selectedSkills.splice(index, 1);
             this.clearSkillErrors();
             this.isDirty = true;
-        },
-
-        setSkillLevel(index, level) {
-            this.selectedSkills[index].required_level = level;
-            delete this.errors[`skills.${index}.required_level`];
-            this.isDirty = true;
-        },
-
-        setSkillRequired(index, isRequired) {
-            this.selectedSkills[index].is_required = isRequired;
-            delete this.errors[`skills.${index}.is_required`];
-            delete this.errors.skills;
-            this.isDirty = true;
-        },
-
-        levelDescription(item) {
-            const key = String(item.required_level);
-
-            return item.level_descriptions?.[key] ?? DEFAULT_LEVEL_DESCRIPTIONS[key] ?? '';
-        },
-
-        levelLabel(level) {
-            return SKILL_LEVEL_OPTIONS.find((option) => option.value === level)?.label ?? '';
         },
 
         skillRowErrors(index) {
@@ -770,19 +905,29 @@ export function employerJobPostingForm({ mode, postingId = null, listUrl, create
             }
         },
 
-        /** หา level_descriptions จาก Catalog รองรับทั้ง ID ของรายการกลางและ ID ของคำพ้อง */
-        findSkillLevelDescriptions(skillId, canonicalName) {
+        /** หาข้อมูลหมวดหมู่และ level_descriptions จาก Catalog รองรับทั้ง ID รายการกลางและคำพ้อง */
+        findSkillCatalogMeta(skillId, canonicalName, categoryName) {
             for (const canonical of this.skillsCatalog) {
                 if (
                     canonical.id === skillId ||
                     (canonicalName && canonical.name === canonicalName) ||
                     (canonical.keywords ?? []).some((kw) => kw.id === skillId)
                 ) {
-                    return canonical.level_descriptions ?? null;
+                    return {
+                        category_slug: canonical.category?.slug ?? '',
+                        level_descriptions: canonical.level_descriptions ?? null,
+                    };
                 }
             }
 
-            return null;
+            if (categoryName) {
+                const matchedCat = this.skillCategories.find((cat) => cat.name === categoryName);
+                if (matchedCat) {
+                    return { category_slug: matchedCat.slug, level_descriptions: null };
+                }
+            }
+
+            return { category_slug: '', level_descriptions: null };
         },
 
         fillFromPosting(posting) {
@@ -836,17 +981,21 @@ export function employerJobPostingForm({ mode, postingId = null, listUrl, create
                     return;
                 }
 
+                const catalogMeta = this.findSkillCatalogMeta(
+                    skill.skill_id,
+                    skill.canonical_name,
+                    skill.category_name
+                );
+
                 skills.push({
                     uid: `id-${skill.skill_id}`,
                     skill_id: skill.skill_id,
                     skill_name: null,
                     name: skill.name,
                     canonical_name: skill.canonical_name ?? null,
+                    category_slug: catalogMeta.category_slug,
                     category_name: skill.category_name ?? '',
-                    level_descriptions: this.findSkillLevelDescriptions(
-                        skill.skill_id,
-                        skill.canonical_name
-                    ),
+                    level_descriptions: catalogMeta.level_descriptions,
                     required_level: skill.required_level?.value ?? DEFAULT_SKILL_LEVEL,
                     is_required: skill.is_required !== false,
                     is_mapped: skill.is_mapped !== false,
@@ -994,7 +1143,15 @@ export function employerJobPostingForm({ mode, postingId = null, listUrl, create
                 return;
             }
 
-            const rowMatch = firstKey?.match(/^skills\.(\d+)(?:\.(?:skill_id|skill_name))?$/);
+            if (firstKey === 'skills') {
+                (
+                    document.getElementById('skill-picker-trigger') ??
+                    document.getElementById('skills')
+                )?.focus();
+                return;
+            }
+
+            const rowMatch = firstKey?.match(/^skills\.(\d+)(?:\..+)?$/);
 
             focusFirstError(
                 rowMatch ? { [`skill-row-${rowMatch[1]}`]: true } : this.errors,
