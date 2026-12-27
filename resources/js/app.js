@@ -8,6 +8,7 @@ import { employerJobPostingList } from './components/employerJobPostingList.js';
 import { employerDashboard } from './components/employerDashboard.js';
 import { employerJobPostingForm } from './components/employerJobPostingForm.js';
 import { jobRolesExplorer } from './components/jobRolesExplorer.js';
+import { landingPage } from './components/landingPage.js';
 import { consumeFlash } from './utils/flash.js';
 
 /**
@@ -56,6 +57,7 @@ Alpine.data('employerJobPostingList', employerJobPostingList);
 Alpine.data('employerDashboard', employerDashboard);
 Alpine.data('employerJobPostingForm', employerJobPostingForm);
 Alpine.data('jobRolesExplorer', jobRolesExplorer);
+Alpine.data('landingPage', landingPage);
 
 Alpine.start();
 

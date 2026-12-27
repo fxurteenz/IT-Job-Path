@@ -1,0 +1,84 @@
+{
+  "data": {
+    "counts": {
+      "published_postings": 48,
+      "approved_companies": 12,
+      "approved_job_roles": 14,
+      "approved_skills": 32
+    },
+    "top_job_roles": [
+      {
+        "id": 1,
+        "name": "Backend Developer",
+        "slug": "backend-developer",
+        "description": "พัฒนาและออกแบบระบบหลังบ้าน ฐานข้อมูล และ API",
+        "category": {
+          "id": 1,
+          "name": "เทคโนโลยีสารสนเทศและดิจิทัล",
+          "slug": "it-digital"
+        },
+        "total_approved_postings": 24
+      },
+      {
+        "id": 2,
+        "name": "Frontend Developer",
+        "slug": "frontend-developer",
+        "description": "พัฒนาส่วนติดต่อผู้ใช้บนเว็บแอปพลิเคชันสมัยใหม่",
+        "category": {
+          "id": 1,
+          "name": "เทคโนโลยีสารสนเทศและดิจิทัล",
+          "slug": "it-digital"
+        },
+        "total_approved_postings": 19
+      },
+      {
+        "id": 5,
+        "name": "Data Analyst",
+        "slug": "data-analyst",
+        "description": "วิเคราะห์ข้อมูลธุรกิจและสร้างรายงานประกอบการตัดสินใจ",
+        "category": {
+          "id": 1,
+          "name": "เทคโนโลยีสารสนเทศและดิจิทัล",
+          "slug": "it-digital"
+        },
+        "total_approved_postings": 16
+      },
+      {
+        "id": 8,
+        "name": "นักบัญชีการเงิน (Financial Accountant)",
+        "slug": "financial-accountant",
+        "description": "จัดทำบัญชี ปิดงบการเงิน และตรวจสอบความถูกต้องตามมาตรฐานบัญชี",
+        "category": {
+          "id": 2,
+          "name": "บริหารธุรกิจและการบัญชี",
+          "slug": "business-accounting"
+        },
+        "total_approved_postings": 14
+      },
+      {
+        "id": 10,
+        "name": "Digital Marketing Specialist",
+        "slug": "digital-marketing-specialist",
+        "description": "วางแผนแคมเปญการตลาดดิจิทัลและวิเคราะห์ผลลัพธ์สื่อออนไลน์",
+        "category": {
+          "id": 2,
+          "name": "บริหารธุรกิจและการบัญชี",
+          "slug": "business-accounting"
+        },
+        "total_approved_postings": 11
+      },
+      {
+        "id": 12,
+        "name": "วิศวกรควบคุมคุณภาพ (QA / QC Engineer)",
+        "slug": "qa-qc-engineer",
+        "description": "ควบคุมมาตรฐานกระบวนการผลิตและตรวจสอบคุณภาพผลิตภัณฑ์",
+        "category": {
+          "id": 3,
+          "name": "วิศวกรรมและอุตสาหกรรมการผลิต",
+          "slug": "engineering-manufacturing"
+        },
+        "total_approved_postings": 9
+      }
+    ]
+  }
+}
