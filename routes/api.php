@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\Api\V1\Admin\CompanyController;
 use App\Http\Controllers\Api\V1\Admin\JobPostingController as AdminJobPostingController;
+use App\Http\Controllers\Api\V1\Admin\SkillCategoryController;
+use App\Http\Controllers\Api\V1\Admin\SkillController as AdminSkillController;
 use App\Http\Controllers\Api\V1\Admin\StatsController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\Employer\JobPostingController;
@@ -127,5 +129,50 @@ Route::prefix('v1')->group(function (): void {
             // =========================================================================
             // [BE-2] Overview & Master Data (Overview, Categories, Skills, Job Roles)
             // =========================================================================
+            Route::controller(SkillCategoryController::class)->group(function (): void {
+                Route::get('/skill-categories', 'index')->name('skill-categories.index');
+
+                Route::middleware(RequireSpaSession::class)->group(function (): void {
+                    Route::post('/skill-categories', 'store')->name('skill-categories.store');
+                    Route::put('/skill-categories/{skillCategory}', 'update')
+                        ->whereNumber('skillCategory')
+                        ->name('skill-categories.update');
+                    Route::delete('/skill-categories/{skillCategory}', 'destroy')
+                        ->whereNumber('skillCategory')
+                        ->name('skill-categories.destroy');
+                });
+            });
+
+            Route::controller(AdminSkillController::class)->group(function (): void {
+                Route::get('/skills', 'index')->name('skills.index');
+                Route::get('/skills/{skill}', 'show')
+                    ->whereNumber('skill')
+                    ->name('skills.show');
+
+                Route::middleware(RequireSpaSession::class)->group(function (): void {
+                    Route::post('/skills', 'store')->name('skills.store');
+                    Route::put('/skills/{skill}', 'update')
+                        ->whereNumber('skill')
+                        ->name('skills.update');
+                    Route::delete('/skills/{skill}', 'destroy')
+                        ->whereNumber('skill')
+                        ->name('skills.destroy');
+                    Route::post('/skills/{skill}/map', 'map')
+                        ->whereNumber('skill')
+                        ->name('skills.map');
+                    Route::post('/skills/{skill}/keywords', 'storeKeyword')
+                        ->whereNumber('skill')
+                        ->name('skills.keywords.store');
+                    Route::delete('/skills/{skill}/keywords/{keyword}', 'destroyKeyword')
+                        ->whereNumber(['skill', 'keyword'])
+                        ->name('skills.keywords.destroy');
+                    Route::post('/skills/{skill}/swap-canonical', 'swapCanonical')
+                        ->whereNumber('skill')
+                        ->name('skills.swap-canonical');
+                    Route::post('/skills/{skill}/reject', 'reject')
+                        ->whereNumber('skill')
+                        ->name('skills.reject');
+                });
+            });
         });
 });
