@@ -9,10 +9,10 @@ use Illuminate\Support\Facades\DB;
 
 final class AddJobRoleKeyword
 {
-    public function execute(JobRole $role, string $name, int $adminId): JobRole
+    public function execute(int $roleId, string $name, int $adminId): JobRole
     {
-        return DB::transaction(function () use ($role, $name, $adminId) {
-            $role = JobRoleSupport::canonical($role->id);
+        return DB::transaction(function () use ($roleId, $name, $adminId) {
+            $role = JobRoleSupport::canonical($roleId);
             self::create($role, $name, $adminId);
             Cache::forget('public_overview');
 

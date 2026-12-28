@@ -8,9 +8,9 @@ use Illuminate\Support\Facades\Cache;
 
 final class SaveJobRoleCategory
 {
-    public function execute(array $data, ?JobRoleCategory $category = null): JobRoleCategory
+    public function execute(array $data, ?int $categoryId = null): JobRoleCategory
     {
-        $category ??= new JobRoleCategory;
+        $category = $categoryId === null ? new JobRoleCategory : JobRoleCategory::findOrFail($categoryId);
         if ($category->name !== $data['name']) {
             $category->slug = SlugGenerator::generate(JobRoleCategory::class, $data['name'], 'job-role-category', $category->id);
         }

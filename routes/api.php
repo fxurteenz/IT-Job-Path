@@ -2,10 +2,10 @@
 
 use App\Http\Controllers\Api\V1\Admin\CompanyController;
 use App\Http\Controllers\Api\V1\Admin\JobPostingController as AdminJobPostingController;
-use App\Http\Controllers\Api\V1\Admin\SkillCategoryController;
-use App\Http\Controllers\Api\V1\Admin\SkillController as AdminSkillController;
 use App\Http\Controllers\Api\V1\Admin\JobRoleCategoryController;
 use App\Http\Controllers\Api\V1\Admin\JobRoleController as AdminJobRoleController;
+use App\Http\Controllers\Api\V1\Admin\SkillCategoryController;
+use App\Http\Controllers\Api\V1\Admin\SkillController as AdminSkillController;
 use App\Http\Controllers\Api\V1\Admin\StatsController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\Employer\JobPostingController;

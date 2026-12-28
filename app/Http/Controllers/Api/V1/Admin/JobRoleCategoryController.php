@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 use App\Actions\Admin\JobRoles\DeleteJobRoleCategory;
 use App\Actions\Admin\JobRoles\ListJobRoleCategories;
 use App\Actions\Admin\JobRoles\SaveJobRoleCategory;
-use App\Http\Requests\V1\Admin\SaveJobRoleCategoryRequest;
+use App\Http\Requests\V1\Admin\SaveCategoryRequest;
 use App\Http\Resources\V1\Admin\AdminJobRoleCategoryResource;
 use App\Models\JobRoleCategory;
 use App\Support\ApiResponse;
@@ -18,7 +18,7 @@ final class JobRoleCategoryController
         return ApiResponse::collection(AdminJobRoleCategoryResource::collection($action->execute()));
     }
 
-    public function store(SaveJobRoleCategoryRequest $request, SaveJobRoleCategory $action): JsonResponse
+    public function store(SaveCategoryRequest $request, SaveJobRoleCategory $action): JsonResponse
     {
         return ApiResponse::created(
             new AdminJobRoleCategoryResource($action->execute($request->validated())),
@@ -26,7 +26,7 @@ final class JobRoleCategoryController
         );
     }
 
-    public function update(SaveJobRoleCategoryRequest $request, JobRoleCategory $jobRoleCategory, SaveJobRoleCategory $action): JsonResponse
+    public function update(SaveCategoryRequest $request, int $jobRoleCategory, SaveJobRoleCategory $action): JsonResponse
     {
         return ApiResponse::success(
             new AdminJobRoleCategoryResource($action->execute($request->validated(), $jobRoleCategory)),
