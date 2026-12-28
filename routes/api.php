@@ -4,6 +4,8 @@ use App\Http\Controllers\Api\V1\Admin\CompanyController;
 use App\Http\Controllers\Api\V1\Admin\JobPostingController as AdminJobPostingController;
 use App\Http\Controllers\Api\V1\Admin\SkillCategoryController;
 use App\Http\Controllers\Api\V1\Admin\SkillController as AdminSkillController;
+use App\Http\Controllers\Api\V1\Admin\JobRoleCategoryController;
+use App\Http\Controllers\Api\V1\Admin\JobRoleController as AdminJobRoleController;
 use App\Http\Controllers\Api\V1\Admin\StatsController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\Employer\JobPostingController;
@@ -173,6 +175,22 @@ Route::prefix('v1')->group(function (): void {
                         ->whereNumber('skill')
                         ->name('skills.reject');
                 });
+            });
+
+            Route::get('/job-role-categories', [JobRoleCategoryController::class, 'index'])->name('job-role-categories.index');
+            Route::get('/job-roles', [AdminJobRoleController::class, 'index'])->name('job-roles.index');
+            Route::middleware(RequireSpaSession::class)->group(function (): void {
+                Route::post('/job-role-categories', [JobRoleCategoryController::class, 'store'])->name('job-role-categories.store');
+                Route::put('/job-role-categories/{jobRoleCategory}', [JobRoleCategoryController::class, 'update'])->whereNumber('jobRoleCategory')->name('job-role-categories.update');
+                Route::delete('/job-role-categories/{jobRoleCategory}', [JobRoleCategoryController::class, 'destroy'])->whereNumber('jobRoleCategory')->name('job-role-categories.destroy');
+                Route::post('/job-roles', [AdminJobRoleController::class, 'store'])->name('job-roles.store');
+                Route::put('/job-roles/{jobRole}', [AdminJobRoleController::class, 'update'])->whereNumber('jobRole')->name('job-roles.update');
+                Route::delete('/job-roles/{jobRole}', [AdminJobRoleController::class, 'destroy'])->whereNumber('jobRole')->name('job-roles.destroy');
+                Route::post('/job-roles/{jobRole}/map', [AdminJobRoleController::class, 'map'])->whereNumber('jobRole')->name('job-roles.map');
+                Route::post('/job-roles/{jobRole}/keywords', [AdminJobRoleController::class, 'addKeyword'])->whereNumber('jobRole')->name('job-roles.keywords.store');
+                Route::delete('/job-roles/{jobRole}/keywords/{keyword}', [AdminJobRoleController::class, 'removeKeyword'])->whereNumber('jobRole')->whereNumber('keyword')->name('job-roles.keywords.destroy');
+                Route::post('/job-roles/{jobRole}/swap-canonical', [AdminJobRoleController::class, 'swap'])->whereNumber('jobRole')->name('job-roles.swap-canonical');
+                Route::post('/job-roles/{jobRole}/reject', [AdminJobRoleController::class, 'reject'])->whereNumber('jobRole')->name('job-roles.reject');
             });
         });
 });
