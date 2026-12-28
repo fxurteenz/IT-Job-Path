@@ -11,6 +11,8 @@ final class ListAdminJobRoles
         $pending = ($filters['group'] ?? 'canonical') === 'unmapped';
         $main = JobRole::query()->canonical();
         $terms = JobRole::query()->unmapped();
+        $counts = ['canonical' => $main->count(), 'unmapped' => $terms->count()];
+
         if (isset($filters['category_id'])) {
             $main->where('job_role_category_id', $filters['category_id']);
         }
@@ -19,13 +21,12 @@ final class ListAdminJobRoles
             $main->where(fn ($q) => $q->where('name', 'like', $pattern)->orWhereHas('keywords', fn ($k) => $k->where('name', 'like', $pattern)));
             $terms->where('name', 'like', $pattern);
         }
-        $query = $pending ? $terms->with('requester.company') : $main->with(['category', 'keywords' => fn ($q) => $q->withCount('jobPostings')]);
-        $page = $query->withCount('jobPostings')->orderBy('name')->orderBy('id')->paginate($filters['per_page'] ?? 15)->withQueryString();
+        $query = $pending
+            ? $terms->with('requester.company')->latest()->orderByDesc('id')
+            : $main->with(JobRoleSupport::relations())->orderBy('name')->orderBy('id');
 
-        $counts = [
-            'canonical' => $pending ? $main->count() : $page->total(),
-            'unmapped' => $pending ? $page->total() : $terms->count(),
-        ];
+        $page = $query->withCount(JobRoleSupport::postingCounts())
+            ->paginate($filters['per_page'] ?? 15)->appends($filters);
 
         return [$page, $counts];
     }

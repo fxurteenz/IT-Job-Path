@@ -4,6 +4,7 @@ namespace App\Actions\Admin\JobRoles;
 
 use App\Actions\Admin\RecalculateAdminStats;
 use App\Enums\ApprovalStatus;
+use App\Enums\JobPostingStatus;
 use App\Models\JobRole;
 use Illuminate\Support\Facades\Cache;
 
@@ -24,9 +25,23 @@ final class JobRoleSupport
         ];
     }
 
+    public static function postingCounts(): array
+    {
+        return ['jobPostings' => fn ($query) => $query->where('job_postings.status', '!=', JobPostingStatus::Draft)];
+    }
+
+    public static function relations(): array
+    {
+        return [
+            'category',
+            'keywords' => fn ($query) => $query->mappedKeyword()
+                ->withCount(self::postingCounts())->orderBy('name')->orderBy('id'),
+        ];
+    }
+
     public static function details(JobRole $role): JobRole
     {
-        return $role->load(['category', 'keywords' => fn ($query) => $query->withCount('jobPostings')])->loadCount('jobPostings');
+        return $role->load(self::relations())->loadCount(self::postingCounts());
     }
 
     public static function refreshStats(int $id): void

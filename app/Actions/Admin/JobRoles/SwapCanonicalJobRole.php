@@ -8,10 +8,10 @@ use Illuminate\Validation\ValidationException;
 
 final class SwapCanonicalJobRole
 {
-    public function execute(JobRole $role, int $keywordId, int $adminId): JobRole
+    public function execute(int $roleId, int $keywordId, int $adminId): JobRole
     {
-        $target = DB::transaction(function () use ($role, $keywordId, $adminId) {
-            $main = JobRoleSupport::canonical($role->id);
+        $target = DB::transaction(function () use ($roleId, $keywordId, $adminId) {
+            $main = JobRoleSupport::canonical($roleId);
             $target = $main->keywords()->mappedKeyword()->lockForUpdate()->find($keywordId);
             if (! $target) {
                 throw ValidationException::withMessages(['keyword_id' => 'กรุณาเลือกคำพ้องในกลุ่มนี้']);

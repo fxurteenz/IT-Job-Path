@@ -9,6 +9,6 @@ final class ListJobRoleCategories
 {
     public function execute(): Collection
     {
-        return JobRoleCategory::query()->withCount(['jobRoles as canonical_job_roles_count' => fn ($q) => $q->canonical()])->orderBy('sort_order')->orderBy('name')->get();
+        return JobRoleCategory::query()->withCount(['jobRoles as canonical_job_roles_count' => fn ($q) => $q->canonical()])->orderBy('sort_order')->orderBy('name')->orderBy('id')->get();
     }
 }

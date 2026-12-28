@@ -42,6 +42,36 @@ final class JobRoleManagementTest extends TestCase
         $this->deleteJson(self::ROLES.'/999')->assertNotFound();
     }
 
+    public function test_inactive_admin_and_missing_spa_session_are_blocked(): void
+    {
+        $this->actingAs(User::factory()->admin()->create(['is_active' => false]))
+            ->getJson(self::ROLES)->assertForbidden();
+        $this->login();
+        $this->withHeader('Origin', 'https://evil.invalid')->postJson(self::CATEGORIES, ['name' => 'ทดสอบ'])
+            ->assertStatus(419)->assertJsonPath('code', 'CSRF_MISMATCH');
+    }
+
+    public function test_shared_validation_rejects_invalid_targets_and_duplicate_names(): void
+    {
+        $this->login();
+        $role = JobRole::factory()->create(['name' => 'Developer']);
+        $keyword = JobRole::factory()->create(['canonical_id' => $role->id]);
+        $url = self::ROLES.'/'.$role->id;
+        $this->postJson($url.'/map', ['mode' => 'promote_canonical'])->assertConflict();
+        foreach ([$keyword->id, 999] as $target) {
+            $this->postJson($url.'/map', ['mode' => 'map_keyword', 'canonical_id' => $target])
+                ->assertUnprocessable()->assertJsonValidationErrors('canonical_id');
+        }
+        $this->postJson($url.'/keywords', ['name' => 'DEVELOPER'])->assertUnprocessable();
+        $this->postJson(self::ROLES, [
+            'name' => 'Engineer',
+            'job_role_category_id' => $role->job_role_category_id,
+            'keywords' => ['DEVELOPER', 'QA', 'qa'],
+        ])->assertUnprocessable()->assertJsonValidationErrors(['keywords.0', 'keywords.2']);
+        $this->postJson(self::ROLES, ['name' => 'developer', 'job_role_category_id' => $role->job_role_category_id])
+            ->assertUnprocessable()->assertJsonValidationErrors('name');
+    }
+
     public function test_category_crud_and_restrict_even_after_soft_delete(): void
     {
         $this->login();
@@ -67,7 +97,9 @@ final class JobRoleManagementTest extends TestCase
         $url = self::ROLES.'/'.$response->json('data.id');
         $key = $response->json('data.keywords.0.id');
         JobPosting::factory()->create(['job_role_id' => $key]);
-        $this->getJson(self::ROLES.'?q=Coder&category_id='.$category->id)->assertOk()->assertJsonPath('data.0.name', 'Engineer')->assertJsonPath('data.0.total_postings_count', 1)->assertJsonPath('meta.group_counts.canonical', 1);
+        JobPosting::factory()->approved()->create(['job_role_id' => $key]);
+        JobRole::factory()->create();
+        $this->getJson(self::ROLES.'?q=Coder&category_id='.$category->id)->assertOk()->assertJsonPath('data.0.name', 'Engineer')->assertJsonPath('data.0.total_postings_count', 1)->assertJsonPath('meta.total', 1)->assertJsonPath('meta.group_counts.canonical', 2);
         $this->putJson($url, ['name' => 'Developer'] + $data)->assertOk()->assertJsonPath('data.name', 'Developer');
         $this->deleteJson($url)->assertOk();
         $this->assertSoftDeleted('job_roles', ['id' => $key]);
@@ -85,7 +117,7 @@ final class JobRoleManagementTest extends TestCase
         $key = $this->postJson($url, ['name' => 'QA'])->assertCreated()->json('data.keywords.0.id');
         JobPosting::factory()->create(['job_role_id' => $key]);
         $this->deleteJson($url.'/'.$key)->assertOk();
-        $this->getJson(self::ROLES.'?group=unmapped')->assertOk()->assertJsonPath('data.0.id', $key)->assertJsonPath('data.0.postings_count', 1);
+        $this->getJson(self::ROLES.'?group=unmapped')->assertOk()->assertJsonPath('data.0.id', $key)->assertJsonPath('data.0.postings_count', 0);
     }
 
     public function test_promote_then_merge_without_nested_keywords(): void

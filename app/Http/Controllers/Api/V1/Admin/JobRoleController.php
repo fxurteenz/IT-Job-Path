@@ -10,10 +10,14 @@ use App\Actions\Admin\JobRoles\RejectUnmappedJobRole;
 use App\Actions\Admin\JobRoles\RemoveJobRoleKeyword;
 use App\Actions\Admin\JobRoles\SaveAdminJobRole;
 use App\Actions\Admin\JobRoles\SwapCanonicalJobRole;
+use App\Http\Requests\V1\Admin\ListAdminTermsRequest;
+use App\Http\Requests\V1\Admin\MapTermRequest;
 use App\Http\Requests\V1\Admin\RejectReasonRequest;
 use App\Http\Requests\V1\Admin\SaveJobRoleRequest;
-use App\Http\Resources\V1\Admin\AdminJobRoleRejectResource;
+use App\Http\Requests\V1\Admin\StoreKeywordRequest;
+use App\Http\Requests\V1\Admin\SwapCanonicalRequest;
 use App\Http\Resources\V1\Admin\AdminJobRoleResource;
+use App\Http\Resources\V1\Admin\AdminTermRejectResource;
 use App\Http\Resources\V1\Admin\AdminUnmappedJobRoleResource;
 use App\Models\JobRole;
 use App\Support\ApiResponse;
@@ -21,9 +25,9 @@ use Illuminate\Http\JsonResponse;
 
 final class JobRoleController
 {
-    public function index(SaveJobRoleRequest $request, ListAdminJobRoles $action): JsonResponse
+    public function index(ListAdminTermsRequest $request, ListAdminJobRoles $action): JsonResponse
     {
-        [$page,$counts] = $action->execute($request->validated());
+        [$page, $counts] = $action->execute($request->validated());
 
         return ApiResponse::paginated(
             $page, $request->input('group') === 'unmapped' ? AdminUnmappedJobRoleResource::class : AdminJobRoleResource::class,
@@ -54,15 +58,15 @@ final class JobRoleController
         return ApiResponse::success(null, 'ลบตำแหน่งงานเรียบร้อยแล้ว');
     }
 
-    public function map(SaveJobRoleRequest $request, JobRole $jobRole, MapAdminJobRole $action): JsonResponse
+    public function map(MapTermRequest $request, MapAdminJobRole $action): JsonResponse
     {
         return ApiResponse::success(
-            new AdminJobRoleResource($action->execute($jobRole, $request->validated(), $request->user()->id)),
+            new AdminJobRoleResource($action->execute($request->sourceTerm(), $request->validated(), $request->user()->id)),
             'จัดกลุ่มตำแหน่งงานเรียบร้อยแล้ว',
         );
     }
 
-    public function addKeyword(SaveJobRoleRequest $request, JobRole $jobRole, AddJobRoleKeyword $action): JsonResponse
+    public function addKeyword(StoreKeywordRequest $request, int $jobRole, AddJobRoleKeyword $action): JsonResponse
     {
         return ApiResponse::created(
             new AdminJobRoleResource($action->execute($jobRole, $request->validated('name'), $request->user()->id)),
@@ -78,7 +82,7 @@ final class JobRoleController
         );
     }
 
-    public function swap(SaveJobRoleRequest $request, JobRole $jobRole, SwapCanonicalJobRole $action): JsonResponse
+    public function swap(SwapCanonicalRequest $request, int $jobRole, SwapCanonicalJobRole $action): JsonResponse
     {
         return ApiResponse::success(
             new AdminJobRoleResource($action->execute($jobRole, $request->integer('keyword_id'), $request->user()->id)),
@@ -91,7 +95,7 @@ final class JobRoleController
         $result = $action->execute($jobRole, $request->validated('rejection_reason'), $request->user()->id);
 
         return ApiResponse::success(
-            new AdminJobRoleRejectResource($result),
+            new AdminTermRejectResource($result),
             'ปฏิเสธคำตำแหน่งงานและถอดถอนประกาศงานที่เกี่ยวข้อง '.$result['unpublished_postings_count'].' รายการเรียบร้อยแล้ว',
         );
     }
