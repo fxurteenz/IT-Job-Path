@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\V1\Admin\CompanyController;
 use App\Http\Controllers\Api\V1\Admin\JobPostingController as AdminJobPostingController;
 use App\Http\Controllers\Api\V1\Admin\JobRoleCategoryController;
 use App\Http\Controllers\Api\V1\Admin\JobRoleController as AdminJobRoleController;
+use App\Http\Controllers\Api\V1\Admin\OverviewController as AdminOverviewController;
 use App\Http\Controllers\Api\V1\Admin\SkillCategoryController;
 use App\Http\Controllers\Api\V1\Admin\SkillController as AdminSkillController;
 use App\Http\Controllers\Api\V1\Admin\StatsController;
@@ -131,6 +132,8 @@ Route::prefix('v1')->group(function (): void {
             // =========================================================================
             // [BE-2] Overview & Master Data (Overview, Categories, Skills, Job Roles)
             // =========================================================================
+            Route::get('/overview', AdminOverviewController::class)->name('overview');
+
             Route::controller(SkillCategoryController::class)->group(function (): void {
                 Route::get('/skill-categories', 'index')->name('skill-categories.index');
 
